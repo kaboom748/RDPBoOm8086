@@ -1,0 +1,3081 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src ws://*:8086/rdp ws://*:8086/live; object-src 'none'">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<title>RDPBoOm8086 1.34 LAB · DOS development console</title>
+<style>
+:root{
+  --bg:#0b1018;--panel:#131c28;--surface:#192534;--inset:#0c141f;--line:#2c3a4c;
+  --ink:#eff5fc;--muted:#abbcce;--quiet:#93a9bf;--mint:#78e1bb;--amber:#ffc880;--error:#ffa799;
+  --mono:"Cascadia Mono",Consolas,"SFMono-Regular","Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,h2,p,dl,dd,ol,pre{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif;overflow-wrap:anywhere}
+button,summary{font:inherit;cursor:pointer}
+button{border:1px solid #384a60;background:var(--surface);color:var(--ink);padding:10px 14px;min-height:42px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:14px;line-height:1.3}
+button:enabled:hover{border-color:#7492b0;background:#203247}
+button:disabled{cursor:default;color:#8192a7;background:#141e2b;border-color:var(--line)}
+button:enabled:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:4px}
+a{color:var(--mint);text-underline-offset:4px}
+button svg,.icon{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.icon{width:20px;height:20px;color:var(--mint)}
+.wrap{max-width:1280px;margin-inline:auto;padding-inline:clamp(16px,3vw,38px)}
+.row,.brand,.tools,.ident,.wire,.wire-info,.signal,h2,.hint{display:flex;align-items:center}
+.row{justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{background:#101722;border-bottom:1px solid var(--line)}
+header .wrap{padding-block:19px}
+.brand{gap:14px}
+.logo{width:52px;height:52px;flex:none}
+.ident{gap:12px;flex-wrap:wrap}
+h1{line-height:1.05;font:700 clamp(23px,2.3vw,30px)/1.1 var(--mono);letter-spacing:-1.45px}
+h1 span{color:var(--mint)}
+.version{color:#b5c6d7;font:600 12px var(--mono);border:1px solid #3a4a5f;padding:3px 6px;border-radius:4px}
+.brand p{font-size:14px;margin-top:3px;color:var(--muted)}
+.tools{gap:8px;flex-wrap:wrap}
+#clear{background:transparent;color:var(--muted);border-color:transparent}
+#clear:enabled:hover{color:var(--ink);border-color:var(--line)}
+#clear:disabled{color:#8292a4}
+main.wrap{padding-block:24px 16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-width:0}
+.linkbox{background:linear-gradient(110deg,#142432,#131e2c 65%);border-color:#354a5c}
+.wire{gap:18px;justify-content:space-between;padding:17px 21px}
+.wire-info{gap:18px;flex-wrap:wrap}
+.signal{gap:13px}
+.plug{width:43px;height:31px;flex:none}
+.signal strong{font-size:16px;font-weight:650}
+#status{color:var(--muted);display:inline-flex;align-items:center;gap:10px;font-weight:600;font-size:14px}
+#status::before{content:"";width:9px;height:9px;border-radius:100%;background:currentColor;box-shadow:0 0 0 4px #ffffff0a;flex:none}
+#status[data-state=on]{color:var(--mint)}
+#status[data-state=error]{color:var(--error)}
+#status[data-state=busy],#status[data-state=waiting]{color:var(--amber)}
+.params{color:#c8d9e9;font:14px/1.5 var(--mono);padding-left:20px;border-left:1px solid #3b5064}
+#connect{background:var(--mint);color:#082b24;padding:12px 20px;font-size:15px;border-color:transparent;min-width:176px;flex:none}
+#connect:enabled:hover{background:#9bebcd}
+#connect:disabled{background:#38565a;color:#cbe1dc}
+.linkbox:has(#status[data-state=on]) #connect{background:transparent;color:var(--ink);border-color:#5d768e}
+.linkbox:has(#status[data-state=on]) #connect:enabled:hover{background:#2b3d50}
+.hint{padding:11px 21px;gap:20px;justify-content:space-between;border-top:1px solid var(--line);font-size:14px;color:#c1d2e4}
+.hint a{flex:none;font-weight:600}
+#notice[data-state=error],#notice.error{color:var(--error)}
+.dash{display:grid;grid-template-columns:1.12fr 1.03fr .91fr;gap:16px;margin-top:18px;align-items:stretch}
+h2{font-size:17px;line-height:1.35;letter-spacing:-.15px;font-weight:650;gap:10px}
+.card>h2{border-bottom:1px solid var(--line);padding:16px 19px}
+.body{padding:17px 19px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.duo>div{min-width:0;background:var(--inset);border:1px solid #243447;border-radius:7px;padding:11px 13px}
+.duo dt,.label,th{font:600 11.5px/1.45 var(--mono);letter-spacing:.65px;text-transform:uppercase;color:var(--muted)}
+.duo dd{font:600 clamp(20px,1.8vw,25px)/1.15 var(--mono);letter-spacing:-.75px;color:var(--mint);margin-top:6px}
+.details{margin-top:13px;font-size:14px}
+.details>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:7px 1px;border-bottom:1px solid #253243}
+.details>div:last-child{border:0;padding-bottom:0}
+.details dt,.meta dt{color:var(--muted)}
+.details dd,.meta dd,td{font:500 14px/1.5 var(--mono);font-variant-numeric:tabular-nums}
+.details dd{text-align:right;max-width:58%}
+.details .split{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.split>div{display:flex;align-items:baseline;justify-content:space-between;gap:7px}
+.portbody{padding-top:10px}
+table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
+th,td{text-align:left;padding:9px 6px;border-bottom:1px solid #2a3849}
+th:first-child,td:first-child{width:25%}
+th:nth-child(2),td:nth-child(2){width:33%}
+th:last-child,td:last-child{text-align:right}
+td:nth-child(2){color:#c5d6e8}
+td:last-child{font-family:inherit;font-size:13px;color:var(--muted)}
+tr[data-selected=true]{background:#183733}
+tr[data-selected=true] td{color:#9ceace}
+tr[data-selected=true] td:first-child{box-shadow:inset 2px 0 var(--mint)}
+.choice{padding-top:16px}
+.choice .duo{margin-top:8px}
+.choice .duo>div{padding:8px 10px}
+.choice .duo dt{text-transform:none;letter-spacing:0;font:13px "Segoe UI",system-ui,sans-serif}
+.choice .duo dd{font-size:17px;color:var(--ink)}
+.counts dd{font-size:24px}
+#rejected{color:var(--amber)}
+.meta{margin:16px 0 6px}
+.meta>div{margin-top:12px}
+.meta dt{font-size:13px}
+.meta dd{margin-top:2px}
+.integrity{border-top:1px solid var(--line);padding-top:7px}
+.caption{color:var(--quiet);font-size:13px;line-height:1.5}
+.check{margin-top:19px;background:var(--inset);padding:12px 13px;border-left:2px solid #54728d;border-radius:0 6px 6px 0}
+details{margin-top:16px}
+summary{display:flex;align-items:center;gap:10px;padding:14px 19px;color:#cbd9e7;font-weight:600;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";margin-left:auto;font:20px var(--mono);color:var(--mint)}
+details[open] summary::after{content:"−"}
+pre,code{font-family:var(--mono);font-size:14px;color:#a7ebd3}
+pre{margin:0 18px 18px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--inset);padding:14px;border-radius:6px}
+#guide{margin-top:16px;scroll-margin-top:16px}
+.aux{margin:16px 0;padding:17px 20px;display:grid;gap:11px;min-width:0}
+.aux h2{padding:0;margin:0;border:0;font-size:17px}
+.aux p{line-height:1.55;font-size:14px;color:var(--muted);max-width:96ch}
+.aux .row{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.aux input{font:14px var(--mono);width:min(100%,340px);padding:10px;background:var(--inset);color:var(--ink);border:1px solid var(--line);border-radius:6px}
+.aux output{color:var(--mint);font:14px/1.55 var(--mono)}
+#xf-bar{width:100%;height:8px;accent-color:var(--mint)}
+#xf-screen{width:min(100%,640px);height:auto;aspect-ratio:4/3;image-rendering:pixelated;border:1px solid var(--line)}
+#bench .bench-body{padding:0 20px 18px}
+#bench label{display:flex;align-items:baseline;gap:12px;color:var(--ink);padding:10px 0;font-size:14px;border-bottom:1px solid var(--line);cursor:pointer}
+#bench input{width:16px;height:16px;accent-color:var(--mint);flex:none;align-self:flex-start;margin:3px 0}
+#bench label:has(input:checked){color:var(--mint)}
+#bench textarea{display:block;resize:vertical;width:100%;font:14px/1.5 var(--mono);background:var(--inset);border:1px solid var(--line);color:var(--ink);padding:10px;margin:14px 0;border-radius:6px}
+#bench output{font:14px var(--mono);margin-left:12px;color:var(--mint)}
+.steps{display:grid;grid-template-columns:1fr 1fr;list-style:none;counter-reset:step;padding:20px;gap:21px 32px}
+.steps li{position:relative;min-width:0;padding-left:38px;color:var(--muted);font-size:14px;counter-increment:step}
+.steps li::before{content:counter(step);position:absolute;top:0;left:0;width:25px;height:25px;display:grid;place-items:center;font:700 13px var(--mono);border:1px solid #385b5c;background:#173333;border-radius:50%;color:var(--mint)}
+.steps strong{display:block;font-size:15px;color:var(--ink);font-weight:650;margin-bottom:4px}
+.steps p{margin-top:8px}
+.steps .cmd{display:block;background:var(--inset);border:1px solid var(--line);border-radius:6px;padding:9px 12px;overflow-x:auto;white-space:nowrap;margin-top:8px;user-select:all;line-height:1.4}
+.steps .warn{color:var(--amber)}
+footer.wrap{padding-block:2px 30px}
+footer p{max-width:90ch}
+@media(max-width:1050px){
+ .dash{grid-template-columns:1fr 1fr}
+ .receive{grid-column:1/-1}
+ .receive .body{display:grid;grid-template-columns:1fr 1fr;gap:14px 28px}
+ .receive .meta{margin:0}.meta>div:first-child{margin:0}
+ .receive .details{padding:0;border:0;margin:0}
+ .check{margin:0}
+ .wire-info{gap:10px 18px}
+ .params{order:3;width:100%;border:0;padding-left:0}
+}
+@media(max-width:840px){
+ .steps{grid-template-columns:minmax(0,1fr)}
+ .tools{gap:5px}
+ .tools button{padding:9px 11px;font-size:13px}
+ .wire-info{gap:9px 14px}
+ .body{padding:14px}
+ .details .split{display:flex;flex-wrap:wrap}
+ .dash{gap:12px}
+}
+@media(max-width:710px){
+ .wrap{padding-inline:14px}
+ .dash,.receive .body{grid-template-columns:minmax(0,1fr)}
+ .receive .body{gap:18px}
+ main.wrap{padding-top:16px}
+ .logo{width:43px;height:43px}
+ header .wrap{gap:15px;padding-block:15px}
+ .tools{width:100%}
+ .tools button{flex:1;padding:9px 6px}
+ .tools svg{width:16px;height:16px}
+ .wire{align-items:stretch;flex-direction:column;gap:14px;padding:15px}
+ .wire-info{justify-content:space-between}
+ .signal{gap:8px}.plug{width:32px;height:23px}
+ .params{font-size:13px}.signal strong{font-size:15px}
+ .hint{align-items:flex-start;flex-direction:column;gap:6px;padding:12px 15px}
+ .steps{padding:14px;gap:16px}
+ .steps li{padding-left:32px}
+ .steps .cmd{font-size:13px;white-space:pre-wrap;word-break:break-all}
+ .duo{gap:9px}
+ .card>h2{padding:15px}
+ .details .split{display:grid}
+}
+@media(max-width:410px){
+ .tools svg{display:none}
+ .brand{gap:9px}.ident{gap:8px}
+ h1{font-size:21px}
+ .details .split{display:flex}
+ .wire-info .plug{display:none}
+}
+
+/* Workbench */
+body{scrollbar-color:#44566e var(--inset)}
+header .wrap{padding-block:15px}
+nav{display:flex;align-items:stretch;padding:4px;background:var(--inset);border:1px solid var(--line);border-radius:9px;gap:3px}
+nav button{background:none;border-color:transparent;color:var(--muted);padding:9px 19px;min-height:36px;border-radius:5px}
+nav button:is([aria-selected=true],[aria-current=page],.active){background:#203e3c;color:#94f4d2;border-color:#315d54}
+#logBadge{font:600 12px var(--mono);color:#0d2924;background:var(--mint);border-radius:5px;min-width:18px;padding:2px 4px}
+main.wrap{padding-block:18px}
+.wire{padding-block:14px}
+.hint{padding-block:8px}
+#showGuide{background:transparent;border:0;color:var(--mint);padding:5px 0;min-height:28px;flex:none}
+#showGuide:hover{text-decoration:underline;text-underline-offset:4px}
+#showGuide span{font:17px/1 var(--mono)}
+[data-pane],.choice button,#showGuide{white-space:nowrap}
+.pane{margin-top:18px;min-width:0}
+.workbench{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) clamp(270px,26%,326px);align-items:stretch}
+.terminal{display:flex;flex-direction:column;background:#0b141b;overflow:hidden;border-color:#304852;box-shadow:0 4px 12px #0002}
+.termhead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 17px;border-bottom:1px solid #29444a;background:linear-gradient(110deg,#132a2d,#111f2b)}
+.termhead h2{font:600 16px/1.3 var(--mono);color:#e1f6ef}
+.termhead .label{font-size:11px;letter-spacing:1px;color:#9bbcb8}
+#term{flex:1 0 auto;width:100%;margin:0;background:linear-gradient(150deg,#0a171b 0%,#090f15 74%);color:#adf4d0;font:15px/1.46 var(--mono);height:clamp(270px,38vh,470px);padding:18px 20px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4;border-radius:0;scrollbar-gutter:stable;font-variant-ligatures:none}
+#term:focus-visible{outline-offset:-3px}
+#term:empty::before{content:"Type HELP to list commands.";color:#83a6a1}
+#command{display:flex;align-items:center;gap:11px;min-height:58px;padding:9px 13px 9px 20px;background:#0c1a20;border-top:1px solid #29444a;border-bottom:1px solid #263943}
+#command:focus-within{box-shadow:inset 3px 0 var(--mint)}
+#cmd,#prompt{font:16px/1.5 var(--mono)}
+#prompt{color:var(--mint);font-weight:700;max-width:43%;overflow:auto;white-space:nowrap;scrollbar-width:thin}
+#cmd{color:#f5fffb;background:none;border:0;flex:1;width:0;min-width:40px;outline:none;padding:5px 0;caret-color:#b4ffdb}
+#cmd::placeholder{color:#8da6ae;font-size:14px}
+#command button{font-size:14px;min-height:36px;padding:8px 14px;color:#baf4df;background:#1a3936;border-color:#335d55}
+#command button:enabled:hover{background:#24504a}
+.shortcuts{display:flex;align-items:center;gap:7px;flex-wrap:wrap;background:var(--panel);padding:13px 16px}
+.shortcuts button{padding:6px 10px;min-height:30px;border-radius:5px;font:600 12px var(--mono);color:#c7d7ea}
+.shortcuts button:first-child{color:var(--mint)}
+.rail{display:flex;flex-direction:column;gap:14px;min-width:0}
+.rail .card{padding:16px;display:flex;flex-direction:column;gap:12px}
+.rail .card:first-child{flex:1}
+.rail .card>h2{font-size:16px;padding:0;border:none;gap:9px}
+.rail .card>h2 span{color:var(--mint);font:600 13px var(--mono);border-radius:5px;margin-left:auto;background:#1b3938;min-width:26px;padding:4px 7px;text-align:center}
+.rail .caption{color:var(--muted);line-height:1.45}
+.rail button:not([disabled]){color:#d6e7f6}
+.rail button{padding:8px 10px;font-size:13px;min-height:35px}
+.rail button:is([aria-pressed=true],.active){background:#173a35;border-color:#3d7665;color:var(--mint)}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.actions button{flex:1}
+#eraseLog{background:transparent}
+#projectName{color:#c8d7e7;font:13px/1.5 var(--mono);padding:9px 11px;border:1px solid #253444;border-radius:5px;background:var(--inset)}
+.encode{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px;font-size:13px;color:#c1d3e5}
+select{appearance:auto;background:var(--inset);color:var(--ink);border:1px solid #384a60;padding:7px 6px;font:13px var(--mono);max-width:100%;border-radius:5px}
+.safe{margin:12px 0 0;color:var(--muted);font-size:13px}
+.report-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.report-tools h2{font-size:18px}
+#pane-hardware .dash{margin-top:12px}
+#pane-setup .check{margin:0 20px 20px}
+#pane-setup h2{font-size:18px}
+footer.wrap{padding-top:5px}
+footer p{max-width:none}
+@media(max-width:960px){
+ .workbench{grid-template-columns:minmax(0,1fr) 250px;gap:12px}
+ .rail .card{padding:13px}
+ nav button{padding-inline:14px}
+ #term{font-size:14px;padding:14px}
+ .shortcuts{gap:6px;padding:12px}
+ .shortcuts button{padding-inline:8px}
+}
+@media(max-width:830px){
+ .workbench{display:flex;flex-direction:column}
+ .rail{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+ .rail .card{padding:15px}
+ #term{height:clamp(225px,38dvh,410px)}
+ .hint{gap:10px}
+}
+@media(max-width:710px){
+ .brand p{font-size:13px}
+ header .wrap{gap:13px;padding-block:13px}
+ nav{width:100%}
+ nav button{flex:1;padding:8px 4px;font-size:13px}
+ .wire{padding:12px 14px;gap:10px}
+ .hint{padding:9px 14px;gap:2px;font-size:13px}
+ #showGuide{font-size:13px}
+ .pane{margin-top:14px}
+ .termhead{padding:12px 14px}
+ .termhead .label{font-size:10px}
+ #command{padding-inline:13px 8px;gap:7px}
+ #command button{padding-inline:10px}
+ #cmd::placeholder{font-size:13px}
+ .steps .cmd{font-size:13px}
+ #pane-setup .check{margin:0 14px 14px}
+}
+@media(max-width:590px){
+ nav button svg{display:none}
+ .rail{grid-template-columns:minmax(0,1fr)}
+ .steps,.rail .card{padding:14px}
+ .tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .tools svg{display:none}
+ .tools button{font-size:12px}
+}
+@media(max-width:415px){
+ nav button{padding-inline:2px;font-size:12px;gap:2px}
+ nav{flex-wrap:wrap}
+ nav button svg,#command button svg,.termhead .label{display:none}
+ #term{font-size:13px}
+ #prompt{font-size:14px}
+ #cmd::placeholder{font-size:12px}
+}
+.reporting{border-top:1px solid var(--line);padding:10px 21px;display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;color:var(--muted);font-size:13px}
+.reporting svg{stroke:currentColor;stroke-width:1.8;fill:none;width:18px;height:18px;flex:none}
+.reporting .label{display:inline-flex;align-items:center;gap:8px}
+#run-mode{color:#e2eef5;font-weight:600}
+#run-mode[data-state=recent]{color:var(--mint)}
+#run-mode[data-state=stale]{color:var(--amber)}
+#run-time,#man-time{font:13px/1.4 var(--mono)}
+#run-note{flex:1 1 220px;text-align:right}
+#managers{margin:0;background:#0d1824;border-top:1px solid var(--line);border-radius:0 0 12px 12px}
+#managers summary{font-size:14px;padding:10px 21px;flex-wrap:wrap}
+#managers .details{margin:0 21px;padding-bottom:13px}
+#managers .details div{flex-wrap:wrap}
+#managers .details dd{max-width:100%}
+#man-time{color:var(--muted)}
+#lan-form{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:15px 21px;border-bottom:1px solid #33505a;background:linear-gradient(104deg,#132d33,#122431);border-radius:12px 12px 0 0}
+#lan-form .signal{flex:1 1 340px}
+#lan-form .signal>div{min-width:0}
+#lan-form .signal svg{flex:none}
+#lan-form .signal strong{display:inline-block}
+#lan-state{display:inline-flex;gap:7px;align-items:center;margin-left:12px;font-weight:600;font-size:13px;color:var(--muted)}
+#lan-state:before{content:"";height:8px;width:8px;background:currentColor;box-shadow:0 0 0 4px #ffffff0a;border-radius:50%}
+#lan-state[data-tone=ok]{color:var(--mint)}
+#lan-state[data-tone=busy]{color:var(--amber)}
+#lan-state[data-tone=error]{color:var(--error)}
+#lan-form .signal code{font:13px var(--mono);color:var(--mint);margin-left:9px}
+#lan-feedback{font-size:13px;color:#b9d0d9;margin-top:2px}
+#lan-feedback[data-state=error]{color:var(--error)}
+#lan-feedback[data-state=ok]{color:var(--mint)}
+#lan-feedback[data-state=busy]{color:var(--amber)}
+.lan-target{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lan-target label{font-size:14px;color:#d6e5f1}
+#lan-ip{font:15px var(--mono);color:var(--ink);border-radius:6px;padding:10px 11px;width:163px;max-width:100%;border:1px solid #40616a;background:var(--inset);min-height:42px}
+#lan-mode{min-height:42px;border-color:#40616a;font-size:14px}
+#serial-speed{margin:0 5px}
+#live-readings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:12px 20px;background:#0c1823}
+#live-readings>div{padding:3px 10px;border-left:2px solid #335362}
+#live-readings dt{font:500 12px/1.3 var(--mono);color:var(--muted)}
+#live-readings dd{margin-top:4px;font:600 18px/1.2 var(--mono);font-variant-numeric:tabular-nums;color:var(--mint)}
+#live-readings[data-state=stale] dd{color:var(--quiet)}
+#traffic{margin:0;background:#0c1823;border-top:1px solid var(--line)}
+#traffic summary{padding:10px 21px;font-size:14px;flex-wrap:wrap;gap:5px 16px}
+#traffic-host,#traffic-status{font:13px var(--mono);color:var(--muted)}
+#traffic-status[data-live=yes]{color:var(--mint)}
+.traffic-body{padding:0 21px 13px}
+.traffic-legend,.traffic-foot,.traffic-head,.traffic-time{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap}
+.traffic-head,.traffic-foot,.traffic-time{justify-content:space-between}
+.traffic-legend,.traffic-time{font:13px/1.4 var(--mono);color:var(--muted)}
+.traffic-legend b{font-weight:650}
+.traffic-in{color:var(--mint)}
+.traffic-out{color:#8ebffc}
+.traffic-plot{margin:9px 0 3px;position:relative;border:1px solid var(--line);background:#09121e;border-radius:5px;overflow:hidden}
+.traffic-plot svg{display:block;width:100%;height:102px}
+.traffic-plot input[type=range]{padding:0;margin:0;position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize}
+.traffic-plot:focus-within{outline:2px solid var(--amber);outline-offset:2px}
+#traffic-cursor{fill:#d6e4f9;fill-opacity:.09;stroke:#e5edf9;stroke-opacity:.6;vector-effect:non-scaling-stroke}
+#traffic-gaps{fill:var(--amber)}
+#traffic .caption{max-width:76ch}
+#traffic button,#history button{font-size:13px;min-height:32px;padding:5px 10px}
+.traffic-foot{margin-top:10px}
+#history .traffic-foot{padding:0 20px 14px}
+#history{margin:0;border-radius:0;background:#0d1925;border-bottom:1px solid var(--line)}
+#history summary{padding:9px 21px;font-size:13px}
+#history-stats{font:12px/1.55 var(--mono);color:var(--muted)}
+#history-list{padding:0 20px 10px;list-style:none;margin:0;max-height:177px;overflow:auto}
+#history-list li{font:13px/1.55 var(--mono);color:#ccdfed;display:flex;gap:12px;padding-block:4px}
+#history-list time{color:var(--quiet);flex:none}
+#lan-ip:disabled{color:var(--muted)}
+#lan-ip::placeholder{color:var(--quiet)}
+#lan-ip[aria-invalid=true]{border-color:var(--error)}
+#lan-go{background:#234440;border-color:#43786a;color:#a5f3d8;min-width:176px}
+#lan-go:enabled:hover{background:#305850}
+#lan-go[data-action=cancel]{border-color:#806339;color:var(--amber);background:#302b26}
+#lan-go:disabled{opacity:.6}
+@media(max-width:1040px){
+ #lan-form{padding-inline:15px}
+ .lan-target{flex:1 1 100%}
+ #lan-ip{flex:1 1 auto;width:150px;min-width:0}
+}
+@media(max-width:640px){
+ .lan-target label{flex-basis:100%}
+ .lan-target{gap:6px}
+ #lan-mode{flex:1 1 120px}
+ #lan-go{min-width:0;flex:1 1 140px}
+ #lan-form .signal svg{display:none}
+ #live-readings{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 14px}
+ #traffic summary,.traffic-body,#history .traffic-foot{padding-inline:14px}
+ #traffic summary::after{order:1}
+ #traffic-host{order:2;flex-basis:100%}
+ .traffic-legend{gap:3px 12px}
+ .traffic-time{font-size:12px}
+ #history summary{display:grid;grid-template-columns:minmax(0,1fr) 18px;gap:2px 8px;padding-inline:14px}
+ #history summary::after{grid-area:1 / 2 / 3 / 3}
+ #history-list{padding-inline:14px}
+}
+@media(max-width:710px){
+ .reporting,#managers summary{padding-inline:14px}
+ #run-note{flex-basis:100%;text-align:left}
+ #managers .details{margin-inline:14px}
+}
+@media(max-width:1050px){
+ nav{flex:1 1 500px;max-width:100%;flex-wrap:wrap}
+ nav button{flex:1 1 auto;padding-inline:10px}
+}
+@media(max-width:660px){
+ nav button svg{display:none}
+ nav button{padding-inline:4px}
+}
+@media(max-width:440px){
+ nav button{flex-basis:27%}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap row">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 52 52" fill="none" aria-hidden="true" shape-rendering="crispEdges">
+        <path fill="#85eac6" d="M6 3h39v3h3v29h-3v3H31v5h8v3h3v3H10v-3h3v-3h8v-5H6v-3H3V6h3z"/>
+        <path fill="#13202c" d="M7 7h37v24H7zM24 38h4v5h-4z"/>
+        <path fill="#a0ebd5" d="M12 12h4v3h3v3h3v3h-3v3h-3v3h-4v-4h3v-2h3v-3h-3v-2h-3zM24 24h11v3H24z"/>
+        <path fill="#172735" d="M34 33h7v2h-7z"/>
+      </svg>
+      <div>
+        <div class="ident"><h1>RDPBoOm<span>8086</span></h1><span class="version">1.34 LAB</span></div>
+        <p>DOS development console</p>
+      </div>
+    </div>
+    <nav aria-label="Workspace" role="tablist">
+      <button id="tab-network" type="button" role="tab" data-pane="network" aria-selected="true" aria-controls="pane-network">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M12 8v4m-7 4v-4h14v4"/></svg>Network
+      </button>
+      <button id="tab-console" type="button" role="tab" data-pane="console" aria-selected="false" aria-controls="pane-console">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 6 6 6-6 6m8 0h8"/></svg>Console
+        <span id="logBadge" hidden aria-label="New DOS text">0</span>
+      </button>
+      <button id="tab-hardware" type="button" role="tab" data-pane="hardware" aria-selected="false" aria-controls="pane-hardware">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg>Hardware
+      </button>
+      <button id="tab-inspector" type="button" role="tab" data-pane="inspector" aria-selected="false" aria-controls="pane-inspector">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M6 10h2l1-3 2 6 1-3h2"/></svg>Inspector
+      </button>
+      <button id="tab-setup" type="button" role="tab" data-pane="setup" aria-selected="false" aria-controls="pane-setup">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h5m4 0h9M3 12h11m4 0h3M3 18h4m4 0h10"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg>Setup
+      </button>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <section class="card linkbox" aria-label="DOS PC connections">
+    <form id="lan-form" novalidate autocomplete="off">
+      <div class="signal">
+        <svg class="plug" viewBox="0 0 44 32" fill="none" aria-hidden="true">
+          <path d="M4 1h36v30H4z" fill="#10212a" stroke="#63968f" stroke-width="2"/>
+          <path d="M10 7h24v14h-6v5H16v-5h-6z" fill="#0a151b" stroke="#8bdcca" stroke-width="1.5"/>
+          <path d="M13 8v5m3-5v5m3-5v5m3-5v5m3-5v5m3-5v5m3-5v5" stroke="#f1c88a" stroke-width="1.5"/>
+          <path d="M7 27h6m18 0h6" stroke="#80e3be" stroke-width="2"/>
+        </svg>
+        <div><strong>LAN monitor</strong><code>TCP 8086</code><span id="lan-state" role="status">Idle</span>
+          <p id="lan-feedback" role="status">Read one boot report over Ethernet with /WEB. Use a trusted, isolated LAN.</p>
+        </div>
+      </div>
+      <div class="lan-target">
+        <label for="lan-ip">DOS PC IPv4</label>
+        <input type="text" id="lan-ip" inputmode="decimal" placeholder="192.168.8.86" maxlength="15" aria-describedby="lan-feedback" spellcheck="false">
+        <select id="lan-mode" aria-label="LAN mode" aria-describedby="lan-feedback">
+          <option value="once" selected>Inventory</option>
+          <option value="live">Live LAN</option>
+          <option value="auto">Auto</option>
+        </select>
+        <button type="submit" id="lan-go">Read inventory</button>
+      </div>
+    </form>
+    <dl id="live-readings" aria-label="Live LAN readings" hidden>
+      <div><dt>Driver ticks</dt><dd id="live-ticks">–</dd></div>
+      <div><dt>Ethernet RX packets</dt><dd id="live-rx">–</dd></div>
+      <div><dt>Ethernet TX packets</dt><dd id="live-tx">–</dd></div>
+      <div><dt>Resident driver</dt><dd id="live-resident">–</dd></div>
+    </dl>
+    <details id="traffic" open hidden>
+      <summary>Packets per update <span id="traffic-host"></span> <span id="traffic-status"></span></summary>
+      <div class="traffic-body">
+        <div class="traffic-head">
+          <div class="traffic-legend">
+            <b class="traffic-in">↑ RX <span id="traffic-rx"></span></b>
+            <b class="traffic-out">↓ TX <span id="traffic-tx"></span></b>
+            <span id="traffic-when"></span>
+          </div>
+          <button type="button" id="traffic-follow" disabled>Follow latest</button>
+        </div>
+        <div class="traffic-plot">
+          <svg id="traffic-svg" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 25H600M0 75H600" stroke="#27384a" stroke-dasharray="3 3"/>
+            <path d="M0 50H600" stroke="#56708a"/>
+            <path id="traffic-bars-in" class="traffic-in" fill="currentColor"/>
+            <path id="traffic-bars-out" class="traffic-out" fill="currentColor"/>
+            <path id="traffic-gaps"/>
+            <rect id="traffic-cursor" y="1" width="9" height="98" rx=".75"/>
+          </svg>
+          <input type="range" id="traffic-select" min="0" max="0" step="1" value="0" aria-label="Inspect traffic update" aria-describedby="traffic-host traffic-status traffic-help">
+        </div>
+        <div class="traffic-time"><time id="traffic-start"></time><span id="traffic-scale"></span><time id="traffic-end"></time></div>
+        <div class="traffic-foot">
+          <p class="caption" id="traffic-help">Drag or use the arrow keys to inspect up to 60 readings. Bars show changes since the previous reading. Amber marks indicate new connections or clock changes. Times are local.</p>
+          <button type="button" id="traffic-save">Save activity report</button>
+        </div>
+      </div>
+    </details>
+    <details id="history" hidden>
+      <summary>Connection history <span id="history-stats"></span></summary>
+      <ol id="history-list" aria-label="Most recent events first"></ol>
+      <div class="traffic-foot">
+        <p class="caption">The local report includes the last 12 events and up to 240 LAN readings from this tab, including IP addresses. Serial text stays in the inbox.</p>
+        <button type="button" id="history-save">Save activity report</button>
+      </div>
+    </details>
+    <div class="wire">
+      <div class="wire-info">
+        <div class="signal">
+          <svg class="plug" viewBox="0 0 44 30" fill="none" aria-hidden="true">
+            <path d="M6 4h32q4 0 3 5l-3 12q-1 5-5 5H11q-4 0-5-5L3 9Q2 4 6 4z" stroke="#87cbb9" stroke-width="2"/>
+            <path d="M10 11h.1m5.9 0h.1m5.9 0h.1m5.9 0h.1m5.9 0h.1M13 18h.1m5.9 0h.1m5.9 0h.1m5.9 0h.1" stroke="#87cbb9" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <strong>Serial link</strong>
+        </div>
+        <span id="status" data-state="off" role="status">Port closed</span>
+        <label class="params" for="serial-speed">Baud
+          <select id="serial-speed">
+            <option value="9600" selected>9,600</option>
+            <option value="19200">19,200</option>
+            <option value="38400">38,400</option>
+            <option value="57600">57,600</option>
+            <option value="115200">115,200</option>
+          </select>8N1
+        </label>
+      </div>
+      <button id="connect" type="button">Open serial port</button>
+    </div>
+    <div class="hint">
+      <p id="notice" aria-live="polite">For serial diagnostics, open the port before starting the DOS PC.</p>
+      <button type="button" id="showGuide" aria-controls="pane-setup">Connection guide <span aria-hidden="true">↗</span></button>
+    </div>
+    <div class="reporting" aria-label="Latest RDPCON session report">
+      <span class="label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>RDPCON</span>
+      <span id="run-mode" role="status">No signal yet</span>
+      <span id="run-time"></span>
+      <span id="run-note">Run RDPCON at the DOS prompt to check EMS, XMS and UMBs.</span>
+    </div>
+    <details id="managers" hidden>
+      <summary>DOS memory services <span id="man-time"></span></summary>
+      <dl class="details">
+        <div><dt>EMS</dt><dd id="man-ems"></dd></div>
+        <div><dt>XMS</dt><dd id="man-xms"></dd></div>
+        <div><dt>DOS upper memory chain</dt><dd id="man-umb"></dd></div>
+      </dl>
+      <p class="caption" style="padding:0 21px 13px">Run <code>RDPCON</code> at the DOS prompt to refresh this report over serial. XMS sizes use the 16-bit 08h query. EMS totals use 16 KB pages. To see where DOS loaded RDPBOOM.SYS, run <code>RDPCON /SNAP</code> and open <a href="#inspector">Inspector</a>.</p>
+    </details>
+  </section>
+  <div class="pane" id="pane-network" role="tabpanel" aria-labelledby="tab-network">
+    <style>
+#network{--net-grid:#223845;--net-accent:var(--mint);min-width:0}
+#network .net-grid{display:grid;grid-template-columns:minmax(330px,.96fr) minmax(440px,1.25fr);gap:16px;align-items:stretch}
+#network :is(h3,fieldset,legend){margin:0;padding:0;border:0;min-width:0}
+#network h3{color:var(--ink);font-size:16px;font-weight:650;line-height:1.3}
+#network .net-title{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:15px 20px;border-bottom:1px solid var(--line)}
+#network .net-badge{color:#bdcfe0;background:var(--inset);border:1px solid var(--line);border-radius:4px;padding:4px 8px;font:600 12px/1.2 var(--mono)}
+#network .net-panel{overflow:hidden;display:flex;flex-direction:column}
+#network .net-form{display:flex;flex-direction:column;gap:15px;padding:18px 20px;flex:1}
+#network .net-tabs{display:flex;gap:4px;border:1px solid #35485d;border-radius:8px;background:#0d1721;padding:4px}
+#network .net-tabs label{position:relative;flex:1;cursor:pointer}
+#network .net-tabs input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+#network .net-tabs span{display:block;color:var(--muted);font-size:14px;font-weight:600;text-align:center;border-radius:5px;padding:8px 2px;border:1px solid transparent}
+#network .net-tabs :checked+span{color:#9cf2d4;background:#193b39;border-color:#386459}
+#network .net-tabs :focus-visible+span{outline:2px solid var(--amber);outline-offset:1px}
+#network .net-tabs :disabled{cursor:default}
+#network .net-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+#network .net-optional{font-size:12px;color:var(--quiet);font-weight:400}
+#network .net-input{display:block;color:#dce6f3;font-size:14px;font-weight:600;min-width:0}
+#network .net-input input{display:block;width:100%;margin-top:5px;background:#0c151f;border:1px solid #394e63;border-radius:6px;padding:9px 11px;font:15px/1.35 var(--mono);color:var(--ink)}
+#network .net-input input::placeholder{color:#8599b1}
+#network .net-input [aria-invalid=true]{border-color:var(--error)}
+#network .net-input input:disabled{opacity:.76}
+#network .net-hint{color:var(--muted);font-size:13px;line-height:1.5}
+#network .net-dhcp-note{border:1px solid #2b4453;border-radius:7px;background:#132330;padding:15px}
+#network .net-dhcp-note p{margin-top:6px}
+#network .net-next{margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
+#network #net-arm{width:100%;margin-bottom:10px}
+#network #net-arm:enabled{background:var(--mint);border:1px solid transparent;color:#09281e}
+#network #net-arm:enabled:hover{background:#9bf1cf}
+#network #net-arm[data-action=cancel]{background:#2c2923;border-color:#83653d;color:var(--amber)}
+#network #net-note[data-tone=error]{color:var(--error)}
+#network #net-note[data-tone=active]{color:var(--mint)}
+#network .net-adapter{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid #2a4552;padding:9px 17px 9px 20px;min-height:114px;background-color:#10222c;background-image:radial-gradient(#35546285 .85px,transparent .85px),linear-gradient(100deg,#10202b 18%,#0e252a);background-size:12px 12px,100% 100%}
+#network .net-adapter .label{color:#a3bbb8;margin-bottom:7px}
+#network .net-adapter h3{font:650 clamp(17px,1.55vw,22px)/1.22 var(--mono);letter-spacing:-.7px}
+#network .net-adapter p:last-child{color:#9bb8ca;margin-top:5px;font-size:13px}
+#network .net-board{width:45%;max-width:224px;flex:none;filter:drop-shadow(2px 4px 5px #060f17a0)}
+#network .net-status{display:flex;gap:11px;align-items:flex-start;padding:15px 20px 0}
+#network .net-status::before{content:"";margin-top:6px;background:currentColor;box-shadow:0 0 0 4px #ffffff0b;width:9px;height:9px;border-radius:50%;flex:none}
+#network .net-status{color:var(--quiet)}
+#network .net-status[data-tone=ok]{color:var(--mint)}
+#network .net-status[data-tone=warn]{color:var(--amber)}
+#network .net-status[data-tone=error]{color:var(--error)}
+#network .net-status h3{color:inherit}
+#network .net-status p{margin-top:4px}
+#network .net-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:4px 20px 15px;column-gap:22px}
+#network .net-results>div{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;padding:8px 0;border-bottom:1px solid #273748}
+#network .net-results dt{color:var(--muted);font-size:13px}
+#network .net-results dd{color:#e0edf8;font:14px/1.35 var(--mono)}
+#network #net-result-ip{color:var(--mint)}
+#network .net-export{margin-top:auto;display:flex;align-items:center;gap:13px;padding:0 20px 18px}
+#network .net-export button{flex:none;font:600 13px/1.4 var(--mono);padding:9px 12px;min-height:37px}
+#network .net-guide{margin-top:16px}
+#network .net-local{margin:0 20px 16px;padding:11px 14px;background:#10232b;border-left:2px solid var(--mint);border-radius:0 6px 6px 0}
+#network .net-local strong{color:var(--ink)}
+#network .net-local code{white-space:nowrap}
+#network .steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:18px 20px}
+#network .steps li{padding-left:34px}
+#network .steps code.cmd{font-size:14px;padding:8px;white-space:pre-wrap;word-break:normal;overflow-wrap:anywhere}
+#network details{margin:0;border-top:1px solid var(--line)}
+#network details p{padding:0 20px 15px}
+#network details code{font-size:13px}
+@media(max-width:1020px){
+ #network .net-grid{grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr)}
+ #network .net-results{column-gap:12px}
+ #network .net-results>div{align-items:flex-start;flex-direction:column;gap:3px}
+ #network .net-adapter{min-height:104px}
+ #network .net-board{width:41%}
+ #network .net-export{flex-wrap:wrap;gap:8px}
+ #network .net-fields{gap:10px}
+ #network .net-input input{padding-inline:8px;font-size:14px}
+}
+@media(max-width:830px){
+ #network .net-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+ #network .steps{grid-template-columns:1fr;gap:17px}
+ #network .net-title,#network .net-form,#network .steps{padding:14px}
+ #network .net-results,#network .net-status,#network .net-adapter,#network .net-export{padding-inline:14px}
+ #network .net-results>div{flex-direction:row;align-items:baseline;gap:2px 8px}
+ #network .net-board{width:43%;max-width:196px}
+ #network .net-export{flex-wrap:nowrap;gap:12px}
+ #network .net-input input{font-size:16px}
+}
+@media(max-width:555px){
+ #network .net-results>div{align-items:flex-start;flex-direction:column;gap:2px}
+ #network .net-results dd{font-size:13px}
+ #network .net-export{flex-wrap:wrap;gap:8px}
+ #network .net-title{gap:7px}
+ #network .net-board{width:42%}
+ #network .net-adapter h3{font-size:16px}
+ #network .net-fields{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:380px){
+ #network .net-board{width:40%}
+ #network .net-results{grid-template-columns:minmax(0,1fr)}
+ #network .net-results>div{flex-direction:row;align-items:baseline;gap:6px}
+}
+</style>
+<section id="network" aria-label="Ethernet diagnostics">
+  <p class="net-hint" style="margin-bottom:12px"><strong>Resident LAN</strong> uses <code>/IP</code> or <code>/DHCP</code> in CONFIG.SYS. Add <code>/WEB</code> for the LAN monitor. Type <code>ECHO IP&gt;RDPINFO</code> at the DOS prompt to see the address. The tests below require a boot without either resident LAN option. <a href="#setup">See setup</a>.</p>
+  <div class="net-grid">
+    <section class="card net-panel">
+      <div class="net-title">
+        <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h9m4 0h5M3 12h4m4 0h10M3 18h12m4 0h2"/><circle cx="14" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>IPv4 profile</h2>
+        <span class="net-badge">RDPCON /LAN</span>
+      </div>
+      <form id="net-form" class="net-form" autocomplete="off" novalidate>
+        <fieldset id="net-editor">
+          <div class="net-tabs" role="radiogroup" aria-label="Address assignment">
+            <label><input id="net-dhcp" type="radio" value="dhcp" name="net-mode" checked><span>DHCP</span></label>
+            <label><input id="net-static" type="radio" value="static" name="net-mode"><span>Static IP</span></label>
+          </div>
+          <div class="net-dhcp-note" id="net-automatic" style="margin-top:15px">
+            <h3>Request an address from your router</h3>
+            <p class="net-hint">RDPCON requests a new IPv4 lease for each test and exits when the test ends. The separate resident DHCP option in CONFIG.SYS starts a new discovery about halfway through each lease.</p>
+          </div>
+          <div class="net-fields" id="net-manual" style="margin-top:15px" hidden>
+            <label class="net-input" for="net-ip">IP address<input id="net-ip" type="text" maxlength="15" placeholder="192.168.1.50" spellcheck="false" autocapitalize="none" autocomplete="off" aria-describedby="net-note" aria-required="true"></label>
+            <label class="net-input" for="net-mask">Subnet mask<input id="net-mask" type="text" maxlength="15" placeholder="255.255.255.0" spellcheck="false" autocapitalize="none" autocomplete="off" aria-describedby="net-note" aria-required="true"></label>
+            <label class="net-input" for="net-gateway">Gateway <span class="net-optional">Optional</span><input id="net-gateway" type="text" maxlength="15" placeholder="192.168.1.1" spellcheck="false" autocapitalize="none" autocomplete="off" aria-describedby="net-note"></label>
+            <label class="net-input" for="net-dns1">Primary DNS <span class="net-optional">Optional</span><input id="net-dns1" type="text" maxlength="15" placeholder="" spellcheck="false" autocapitalize="none" autocomplete="off" aria-describedby="net-note"></label>
+            <label class="net-input" for="net-dns2">Secondary DNS <span class="net-optional">Optional</span><input id="net-dns2" type="text" maxlength="15" placeholder="" spellcheck="false" autocapitalize="none" autocomplete="off" aria-describedby="net-note"></label>
+          </div>
+          <div style="margin-top:14px"><label class="net-input" for="net-peer">Ping target <span class="net-optional">Optional</span><input id="net-peer" type="text" maxlength="15" placeholder="Use gateway" spellcheck="false" autocapitalize="none" autocomplete="off" aria-describedby="net-note"></label></div>
+          <p class="net-hint" id="net-peer-help" style="margin-top:6px">Enter an IPv4 address on your network or leave blank to ping the gateway provided by DHCP.</p>
+        </fieldset>
+        <div class="net-next">
+          <button type="submit" id="net-arm" disabled>Arm profile</button>
+          <p class="net-hint" id="net-note" role="status">Open the serial port to arm a profile. The DOS PC must request it.</p>
+        </div>
+      </form>
+    </section>
+    <section class="card net-panel">
+      <div class="net-title">
+        <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Ethernet test</h2>
+        <span class="net-badge" id="net-code">RDPCON</span>
+      </div>
+      <div class="net-adapter">
+        <div>
+          <p class="label">Reference adapter</p>
+          <h3>3Com EtherLink III</h3>
+          <p>3C509B · ISA · 10 Mb/s</p>
+        </div>
+        <svg class="net-board" role="img" aria-label="Illustration of a 3Com EtherLink III ISA network card" viewBox="0 0 184 93" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+  <path fill="#41677b" d="M18 4h6v4h-1v77h-3V10h-6V6h4z"/>
+  <path fill="#b4d1db" d="M12 3h11v3h-2v78h-2V6h-7z"/>
+  <path fill="#ecf6f0" d="M13 3h9v1h-9zM19 7h1v75h-1z"/>
+  <path fill="#175445" d="M23 9h151v3h3v59h-6v8h-9v9H88v-9h-5v9H41v-9H25v-7h-2z"/>
+  <path fill="#257059" d="M23 8h151v3h2v56h-7v7H24z"/>
+  <path fill="#5ea77a" d="M23 8h151v1H23zm151 3h2v55h-2z"/>
+  <g fill="none" stroke="#4e996d" stroke-width="1">
+    <path d="M26 12h35l6 6h26l8-8h66M30 41h29l13-13h21l14-14h50M24 69h15l7-7v-4h30l19 13h32l12-12h24l8 8M25 66h15l5-5M66 70h13l8 7h15M50 52h52l15-15h46M50 55h54l17-17h43M54 63h39l10 9h33l16-16h20"/>
+    <path d="M105 76v-7l7 -7v-7"/><path d="M109 76v-7l8 -8v-7"/><path d="M113 76v-7l9 -9v-7"/><path d="M117 76v-7l10 -10v-7"/><path d="M121 76v-7l11 -11v-7"/><path d="M125 76v-7l12 -12v-7"/><path d="M129 76v-7l13 -13v-7"/>
+    <path d="M52 76v-6l-7 -7v-3"/><path d="M56 76v-6l-7 -7v-3"/><path d="M60 76v-6l-7 -7v-3"/><path d="M64 76v-6l-7 -7v-3"/><path d="M68 76v-6l-7 -7v-3"/><path d="M72 76v-6l-7 -7v-3"/>
+  </g>
+  <path fill="#e8b75b" d="M41 77h42v10H41zm47 0h74v10H88z"/>
+  <path fill="#ffdf92" d="M41 78h42v2H41zm47 0h74v2H88z"/>
+  <path fill="#895f37" d="M42 77h1v10h-1zM45 77h1v10h-1zM48 77h1v10h-1zM51 77h1v10h-1zM54 77h1v10h-1zM57 77h1v10h-1zM60 77h1v10h-1zM63 77h1v10h-1zM66 77h1v10h-1zM69 77h1v10h-1zM72 77h1v10h-1zM75 77h1v10h-1zM78 77h1v10h-1zM81 77h1v10h-1zM89 77h1v10h-1zM92 77h1v10h-1zM95 77h1v10h-1zM98 77h1v10h-1zM101 77h1v10h-1zM104 77h1v10h-1zM107 77h1v10h-1zM110 77h1v10h-1zM113 77h1v10h-1zM116 77h1v10h-1zM119 77h1v10h-1zM122 77h1v10h-1zM125 77h1v10h-1zM128 77h1v10h-1zM131 77h1v10h-1zM134 77h1v10h-1zM137 77h1v10h-1zM140 77h1v10h-1zM143 77h1v10h-1zM146 77h1v10h-1zM149 77h1v10h-1zM152 77h1v10h-1zM155 77h1v10h-1zM158 77h1v10h-1zM161 77h1v10h-1z"/>
+  <path fill="#536674" d="M8 14h23v17H8zM13 34h23v16H13zM15 55h16v12H15z"/>
+  <path fill="#a9bbc4" d="M7 14h23v14H7zM12 34h24v13H12zM8 55h22v10H8z"/>
+  <path fill="#d5e1dd" d="M7 14h23v2H7zM13 34h20v2H13zM8 55h22v2H8z"/>
+  <path fill="#344b57" d="M6 17h7v9H6zM10 36h5v9h-5zM5 56h7v9H5z"/>
+  <path fill="#95a5b3" d="M2 57h9v6H2z"/>
+  <path fill="#172c37" d="M17 17h10v9H17zM18 38h13v6H18zM3 58h3v4H3z"/>
+  <path fill="#ecbc64" d="M19 24h6v1h-6zM20 39h2v2h-2zm3 0h2v2h-2zm3 0h2v2h-2z"/>
+  <g fill="#cfdfc1"><path d="M68 22h2v41h-2zM64 26h41v2H64z"/><path d="M71 22h2v41h-2zM64 29h41v2H64z"/><path d="M74 22h2v41h-2zM64 32h41v2H64z"/><path d="M77 22h2v41h-2zM64 35h41v2H64z"/><path d="M80 22h2v41h-2zM64 38h41v2H64z"/><path d="M83 22h2v41h-2zM64 41h41v2H64z"/><path d="M86 22h2v41h-2zM64 44h41v2H64z"/><path d="M89 22h2v41h-2zM64 47h41v2H64z"/><path d="M92 22h2v41h-2zM64 50h41v2H64z"/><path d="M95 22h2v41h-2zM64 53h41v2H64z"/><path d="M98 22h2v41h-2zM64 56h41v2H64z"/></g>
+  <path fill="#101e25" d="M67 24h35v36H67z"/>
+  <path fill="#3b5057" d="M67 24h35v2H69v32h-2z"/>
+  <path fill="#202e36" d="M70 27h30v31H70z"/>
+  <path fill="#97af9e" d="M71 28h2v2h-2zM75 49h19v1H75zM76 52h12v1H76z"/>
+  <g fill="#e2eed3" aria-hidden="true">
+    <path d="M73 35h5v8h-5v-2h3v-2h-3v-1h3v-1h-3zM79 35h5v2h-3v4h3v2h-5zM85 37h5v6h-5zm2 1v4h1v-4zM91 37h7v6h-2v-4h-1v4h-1v-4h-1v4h-2z" fill-rule="evenodd"/>
+  </g>
+  <g transform="translate(38 17)">
+    <path fill="#c4d0b1" d="M1 0h2v16h-2zM4 0h2v16h-2zM7 0h2v16h-2zM10 0h2v16h-2zM13 0h2v16h-2zM16 0h2v16h-2z"/>
+    <path fill="#152530" d="M0 2h19v12H0z"/>
+    <path fill="#405358" d="M0 2h19v1H0zM1 4h1v7H1z"/>
+    <path fill="#809593" d="M4 6h11v1H4zM4 9h8v1H4z"/>
+  </g>
+<g transform="translate(42 34)">
+    <path fill="#c4d0b1" d="M1 0h2v16h-2zM4 0h2v16h-2zM7 0h2v16h-2zM10 0h2v16h-2zM13 0h2v16h-2z"/>
+    <path fill="#152530" d="M0 2h15v12H0z"/>
+    <path fill="#405358" d="M0 2h15v1H0zM1 4h1v7H1z"/>
+    <path fill="#809593" d="M4 6h7v1H4zM4 9h4v1H4z"/>
+  </g>
+<g transform="translate(114 18)">
+    <path fill="#c4d0b1" d="M1 0h2v16h-2zM4 0h2v16h-2zM7 0h2v16h-2zM10 0h2v16h-2zM13 0h2v16h-2zM16 0h2v16h-2zM19 0h2v16h-2zM22 0h2v16h-2z"/>
+    <path fill="#152530" d="M0 2h24v12H0z"/>
+    <path fill="#405358" d="M0 2h24v1H0zM1 4h1v7H1z"/>
+    <path fill="#809593" d="M4 6h16v1H4zM4 9h13v1H4z"/>
+  </g>
+<g transform="translate(145 18)">
+    <path fill="#c4d0b1" d="M1 0h2v16h-2zM4 0h2v16h-2zM7 0h2v16h-2zM10 0h2v16h-2zM13 0h2v16h-2zM16 0h2v16h-2z"/>
+    <path fill="#152530" d="M0 2h20v12H0z"/>
+    <path fill="#405358" d="M0 2h20v1H0zM1 4h1v7H1z"/>
+    <path fill="#809593" d="M4 6h12v1H4zM4 9h9v1H4z"/>
+  </g>
+<g transform="translate(135 48)">
+    <path fill="#c4d0b1" d="M1 0h2v16h-2zM4 0h2v16h-2zM7 0h2v16h-2zM10 0h2v16h-2zM13 0h2v16h-2zM16 0h2v16h-2zM19 0h2v16h-2zM22 0h2v16h-2z"/>
+    <path fill="#152530" d="M0 2h25v12H0z"/>
+    <path fill="#405358" d="M0 2h25v1H0zM1 4h1v7H1z"/>
+    <path fill="#809593" d="M4 6h17v1H4zM4 9h14v1H4z"/>
+  </g>
+<g transform="translate(109 49)">
+    <path fill="#c4d0b1" d="M1 0h2v16h-2zM4 0h2v16h-2zM7 0h2v16h-2zM10 0h2v16h-2z"/>
+    <path fill="#152530" d="M0 2h14v12H0z"/>
+    <path fill="#405358" d="M0 2h14v1H0zM1 4h1v7H1z"/>
+    <path fill="#809593" d="M4 6h6v1H4zM4 9h3v1H4z"/>
+  </g>
+  <path fill="#e5dcb8" d="M137 52h21v8h-21z"/>
+  <path fill="#5c6558" d="M139 54h16v1h-16zM139 57h11v1h-11z"/>
+  <path fill="#dae1d1" d="M40 51h15v2h2v6h-2v2H40v-2h-2v-6h2z"/>
+  <path fill="#798d88" d="M40 58h15v1H40zM54 53h2v5h-2z"/>
+  <g transform="translate(34 13)"><path fill="#192f3b" d="M1 0h4v1h1v4H5v1H1V5H0V1h1z"/><path fill="#acd7c9" d="M1 1h4v3H1z"/><path fill="#e3f1dd" d="M1 1h1v3H1z"/></g>
+<g transform="translate(33 25)"><path fill="#192f3b" d="M1 0h4v1h1v4H5v1H1V5H0V1h1z"/><path fill="#acd7c9" d="M1 1h4v3H1z"/><path fill="#e3f1dd" d="M1 1h1v3H1z"/></g>
+<g transform="translate(59 14)"><path fill="#192f3b" d="M1 0h4v1h1v4H5v1H1V5H0V1h1z"/><path fill="#acd7c9" d="M1 1h4v3H1z"/><path fill="#e3f1dd" d="M1 1h1v3H1z"/></g>
+<g transform="translate(58 65)"><path fill="#192f3b" d="M1 0h4v1h1v4H5v1H1V5H0V1h1z"/><path fill="#acd7c9" d="M1 1h4v3H1z"/><path fill="#e3f1dd" d="M1 1h1v3H1z"/></g>
+<g transform="translate(128 42)"><path fill="#192f3b" d="M1 0h4v1h1v4H5v1H1V5H0V1h1z"/><path fill="#acd7c9" d="M1 1h4v3H1z"/><path fill="#e3f1dd" d="M1 1h1v3H1z"/></g>
+<g transform="translate(168 47)"><path fill="#192f3b" d="M1 0h4v1h1v4H5v1H1V5H0V1h1z"/><path fill="#acd7c9" d="M1 1h4v3H1z"/><path fill="#e3f1dd" d="M1 1h1v3H1z"/></g>
+<g transform="translate(161 66)"><path fill="#192f3b" d="M1 0h4v1h1v4H5v1H1V5H0V1h1z"/><path fill="#acd7c9" d="M1 1h4v3H1z"/><path fill="#e3f1dd" d="M1 1h1v3H1z"/></g>
+<g transform="translate(109 17)"><path fill="#192f3b" d="M1 0h4v1h1v4H5v1H1V5H0V1h1z"/><path fill="#acd7c9" d="M1 1h4v3H1z"/><path fill="#e3f1dd" d="M1 1h1v3H1z"/></g>
+<g transform="translate(107 60)"><path fill="#192f3b" d="M1 0h4v1h1v4H5v1H1V5H0V1h1z"/><path fill="#acd7c9" d="M1 1h4v3H1z"/><path fill="#e3f1dd" d="M1 1h1v3H1z"/></g>
+  <path fill="#e79a4a" d="M40 66h4v2h-4zM48 66h4v2h-4zM119 37h5v2h-5zM113 37h4v2h-4zM145 37h4v2h-4z"/>
+  <path fill="#e8eccd" d="M26 10h7v1h-7zM73 14h13v1H73zM111 12h14v1h-14zM155 12h10v1h-10zM150 70h13v1h-13z"/>
+  <path fill="#73f699" d="M15 30h4v2h-4z"/><path fill="#efb250" d="M15 51h4v2h-4z"/>
+</svg>
+      </div>
+      <div id="net-status" class="net-status" role="status">
+        <div><h3 id="net-verdict">No result yet</h3>
+        <p class="net-hint" id="net-reason">The DOS PC runs the network test. The console stays on the serial link.</p></div>
+      </div>
+      <dl class="net-results">
+        <div><dt>IP address</dt><dd id="net-result-ip">—</dd></div>
+        <div><dt>Subnet mask</dt><dd id="net-result-mask">—</dd></div>
+        <div><dt>Gateway</dt><dd id="net-result-gateway">—</dd></div>
+        <div><dt>Ping target</dt><dd id="net-result-peer">—</dd></div>
+        <div><dt>Adapter MAC</dt><dd id="net-result-mac">—</dd></div>
+        <div><dt>Next hop MAC</dt><dd id="net-result-hop">—</dd></div>
+        <div><dt>Primary DNS</dt><dd id="net-result-dns1">—</dd></div>
+        <div><dt>Secondary DNS</dt><dd id="net-result-dns2">—</dd></div>
+        <div><dt>DHCP server</dt><dd id="net-result-server">—</dd></div>
+        <div><dt>Lease time</dt><dd id="net-result-lease">—</dd></div>
+      </dl>
+      <div class="net-export">
+        <label class="net-hint">Packet INT
+          <select id="net-int" aria-label="Packet driver interrupt for MTCP.CFG">
+            <option value="60">60h</option><option value="61">61h</option><option value="62">62h</option><option value="63">63h</option><option value="64">64h</option><option value="65">65h</option><option value="66">66h</option><option value="67">67h</option><option value="68">68h</option><option value="69">69h</option><option value="6A">6Ah</option><option value="6B">6Bh</option><option value="6C">6Ch</option><option value="6D">6Dh</option><option value="6E">6Eh</option><option value="6F">6Fh</option><option value="78">78h</option><option value="79">79h</option><option value="7A">7Ah</option><option value="7B">7Bh</option><option value="7C">7Ch</option><option value="7D">7Dh</option><option value="7E">7Eh</option><option value="7F">7Fh</option>
+          </select>
+        </label>
+        <button type="button" id="net-save" disabled>Save MTCP.CFG</button>
+        <p class="net-hint">For static IP exports, match the <code>/PKT</code> value on your DOS PC. This setting only affects the saved file.</p>
+      </div>
+    </section>
+  </div>
+  <section class="card net-guide">
+    <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m6 9 3 3-3 3m6 0h5"/></svg>Test the DOS connection</h2>
+    <ol class="steps">
+      <li><strong>Load the packet driver</strong>Follow <a href="#setup">Setup</a> to boot with <code>/TX</code> and omit <code>/IP</code> and <code>/DHCP</code>. Use an Ethernet II packet driver with interface 0. For the 3Com card, run this from the driver folder.
+        <code class="cmd">3C5X9PD 0x60</code>
+      </li>
+      <li><strong>Send one profile</strong>Open the serial port, choose DHCP or static IP and select <b>Arm profile</b>. Then type this on the DOS PC.
+        <code class="cmd">RDPCON /LAN</code>
+      </li>
+      <li><strong>Repeat the test</strong>Use the profile in DOS memory to run another test. To change settings, arm a new profile and repeat step 2.
+        <code class="cmd">RDPCON /NET</code>
+      </li>
+    </ol>
+    <p class="net-hint net-local"><strong>DHCP directly from DOS</strong> · After step 1, type <code>RDPCON /DHCP</code> to request a lease without arming a browser profile. The DOS screen shows the result and the serial link carries a copy to this panel.</p>
+    <details>
+      <summary>Adapter requirements and network settings</summary>
+      <p class="net-hint">For the 3C509B, use <code>3C5X9PD.COM</code> from the 3COM folder. It requires a 286 or later. Disable Plug and Play on the card and select the correct connector for your cable. Load only the driver for your adapter. Match its interrupt to <code>/PKT=60</code> in CONFIG.SYS. Use a free interrupt in the range 60h–6Fh or 78h–7Fh.</p>
+      <p class="net-hint">These IPv4 settings apply only to RDPBoOm. A gateway routes traffic to a ping target outside the local subnet. The test reads DNS addresses and accepts numerical IPv4 targets only. Name resolution is unavailable. Saving a static configuration creates a file on this computer.</p>
+      <p class="net-hint">A successful ping confirms a reply from the target. The serial cable still carries the console data. The adapter image is an illustration. See <a href="#hardware">Hardware</a> for the boot inventory.</p>
+    </details>
+  </section>
+</section>
+
+  </div>
+  <section class="pane" id="pane-console" role="tabpanel" aria-labelledby="tab-console" hidden>
+    <details class="card" id="exchange">
+      <summary>Serial files &amp; graphics</summary>
+      <div class="aux" style="margin:0;padding-top:0">
+        <p>Open the serial port and run <code>RDPCON /XFER</code> on the DOS PC. Each transfer starts on its keyboard. Up to 1 MiB per file. Start at 9,600 baud. Match the speed shown on the DOS PC before transferring a file.</p>
+        <p><b>To DOS</b> · Select a file, click <b>Arm file</b> and press <b>R</b> on DOS. DOS creates <code>RDPIN.DAT</code> in its current folder. Move any existing RDPIN.DAT or RDPIN.TMP first.</p>
+        <div class="row"><input type="file" id="xf-file" aria-label="Choose one file for DOS"><button type="button" id="xf-arm">Arm file</button><button type="button" id="xf-cancel">Stop</button></div>
+        <p><b>Signed updates</b> · Use a signed <code>.RBU</code> package that matches the file installed on the DOS drive. Keep the unsigned LAB files separate.</p>
+        <p><b>Upgrading from SYS 1.33 and EXE 1.32</b> Keep <code>RDPCON.EXE</code> 1.32. When the sender is ready, run <code>RDPCON /MAJ</code> once for the signed <code>RDPBOOM.SYS</code> 1.34 update. Restart DOS after it confirms installation.</p>
+        <p>Stop LAN monitoring. For a serial update, select the package and click <b>Arm file</b>. On the DOS system drive, run <code>RDPCON /UPDATE</code> once per package. The <code>/MAJ</code> alias also works. DOS tries the LAN first, then falls back to serial. Watch the DOS screen for verification and installation. After verification, press <b>Esc</b> to cancel or <b>Enter</b> to install immediately. Installation starts automatically after 10 seconds.</p>
+        <p><b>From DOS</b> · Place <code>RDPOUT.DAT</code> in the DOS working folder and press <b>S</b> on DOS. Click <b>Save data</b> when the transfer is complete.</p>
+        <p>RDPCON retries automatically. Keep this tab and the serial port open. Press <b>Esc</b> on DOS to cancel. If you close the port, restart the transfer from the beginning.</p>
+        <p><b>Graphics</b> · In a supported graphics mode, /XFER waits silently. Press <b>G</b> to share one frame or Esc to cancel. Repeating pixels are compressed when smaller. Modes 04h–06h, 0Dh, 0Eh and 10h–12h use standard colors. Mode 13h includes the DAC palette. For a text page use <code>RDPCON /TEXT</code>.</p>
+        <progress id="xf-bar" value="0" max="100" aria-label="Serial transfer"></progress>
+        <output id="xf-state" aria-live="polite">Waiting for a local transfer.</output>
+        <div class="row"><button type="button" id="xf-save" disabled>Save data</button><button type="button" id="xf-png" disabled>Save PNG</button><span id="xf-mode" class="caption"></span></div>
+        <canvas id="xf-screen" aria-label="Last confirmed DOS graphics frame" hidden></canvas>
+      </div>
+    </details>
+    <div class="workbench">
+      <div class="card terminal">
+        <div class="termhead">
+          <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m6 9 3 3-3 3m6 0h5"/></svg>Local console</h2>
+          <span class="label">Read only</span>
+        </div>
+        <pre id="term" tabindex="0" aria-label="Console output" role="log" aria-live="polite" aria-atomic="false"></pre>
+        <form id="command" autocomplete="off">
+          <span id="prompt" aria-label="Current location"></span>
+          <input id="cmd" type="text" aria-label="Local console command" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off" placeholder="Type HELP for local commands" maxlength="512">
+          <button type="submit">Run <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v10H4m6-6-6 6 6 6"/></svg></button>
+        </form>
+        <div class="shortcuts" role="group" aria-label="Quick commands">
+          <button type="button" data-command="HELP" title="List available commands">HELP</button>
+          <button type="button" data-command="DIR" title="List the current folder">DIR</button>
+          <button type="button" data-command="LOG" title="Read incoming DOS text">LOG</button>
+          <button type="button" data-command="ERRORS" title="Find errors in the log">ERRORS</button>
+          <button type="button" data-command="VER" title="Read the reported DOS version">VER</button>
+          <button type="button" data-command="MEM" title="Show the reported base memory">MEM</button>
+          <button type="button" data-command="PORTS" title="Show logical ports and BIOS services">PORTS</button>
+          <button type="button" data-command="CLS" title="Clear the console">CLS</button>
+        </div>
+      </div>
+      <aside class="rail" aria-label="Console sources">
+        <section class="card">
+          <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14h5l2 4h4l2-4h5M3 14l3-9h12l3 9v6H3z M12 2v9m-3-3 3 3 3-3"/></svg>DOS inbox <span id="logCount" aria-label="Received items">0</span></h2>
+          <p class="caption">With <code>/LOG</code> enabled, type <code>DIR&gt;RDPINFO</code> on the DOS PC to share a directory listing.</p>
+          <label class="encode" for="charset">Code page
+            <select id="charset">
+              <option value="850">850 · Latin 1</option>
+              <option value="437">437 · US</option>
+            </select>
+          </label>
+          <button type="button" id="useInbox" aria-pressed="true">Browse inbox</button>
+          <div class="actions">
+            <button type="button" id="saveLog" disabled>Save log</button>
+            <button type="button" id="eraseLog" disabled>Clear log</button>
+          </div>
+        </section>
+        <section class="card">
+          <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V5h7l2 3h9v12zM3 11h18"/></svg>Local project</h2>
+          <p class="caption">Choose a folder on this computer to read source files and build logs locally.</p>
+          <div id="projectName" role="status">No folder selected</div>
+          <input id="folder" type="file" webkitdirectory multiple hidden>
+          <div class="actions">
+            <button type="button" id="chooseFolder">Choose folder</button>
+            <button type="button" id="useProject" aria-pressed="false" disabled>Browse project</button>
+          </div>
+        </section>
+      </aside>
+    </div>
+    <p class="safe">Console commands read received data or a folder on this computer. Only the Network tab can send a profile when DOS requests one.</p>
+  </section>
+  <section class="pane" id="pane-hardware" role="tabpanel" aria-labelledby="tab-hardware" hidden>
+    <div class="report-tools">
+      <h2>Hardware inventory</h2>
+    <div class="tools" role="group" aria-label="Hardware report actions">
+      <input id="file" type="file" accept=".txt,text/plain" hidden>
+      <button type="button" id="openFile" title="Open a hardware report from a text file">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h7l2 3h9v3M3 19l3-8h16l-3 8z"/></svg>Open report
+      </button>
+      <button type="button" id="save" disabled title="Save the current hardware report as text">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Save report
+      </button>
+      <button type="button" id="clear" title="Stop LAN monitoring and clear the current report, counters and connection history">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>Clear report &amp; history
+      </button>
+    </div>
+    </div>
+  <div class="dash">
+    <section class="card">
+      <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg>DOS system</h2>
+      <div class="body">
+        <dl class="duo">
+          <div><dt>DOS version</dt><dd id="dos">—</dd></div>
+          <div><dt>Base memory</dt><dd id="ram">—</dd></div>
+        </dl>
+        <dl class="details">
+          <div><dt>ROM model ID</dt><dd id="model">—</dd></div>
+          <div><dt>BIOS date</dt><dd id="date">—</dd></div>
+          <div><dt>Equipment word</dt><dd id="equip">—</dd></div>
+          <div><dt>Math coprocessor</dt><dd id="fpu">—</dd></div>
+          <div><dt>Video mode</dt><dd id="video">—</dd></div>
+          <div><dt>Columns</dt><dd id="cols">—</dd></div>
+          <div><dt>Active video page</dt><dd id="page">—</dd></div>
+          <div><dt>Hard drives</dt><dd id="disks">—</dd></div>
+          <div><dt>Floppy drives</dt><dd id="floppy">—</dd></div>
+          <div><dt>Keyboard flags</dt><dd id="keyboard">—</dd></div>
+          <div><dt>Packet driver signature</dt><dd id="packet">—</dd></div>
+        </dl>
+        <p class="caption check">On the DOS PC, run <code>RDPCON /HW</code> to inspect BIOS equipment, the mouse driver and disk geometry locally. BIOS model and revision appear in the local report when available.</p>
+      </div>
+    </section>
+    <section class="card">
+      <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v5m8-5v5M5 8h14v4a7 7 0 0 1-14 0zM12 19v3M3 8h18"/></svg>DOS ports</h2>
+      <div class="body portbody">
+        <table aria-label="Logical DOS ports">
+          <thead><tr><th scope="col">Port</th><th scope="col">BIOS service</th><th scope="col">Configuration</th></tr></thead>
+          <tbody id="ports">
+            <tr><td>COM1</td><td>—</td><td>—</td></tr>
+            <tr><td>COM2</td><td>—</td><td>—</td></tr>
+            <tr><td>COM3</td><td>—</td><td>—</td></tr>
+            <tr><td>COM4</td><td>—</td><td>—</td></tr>
+            <tr><td>LPT1</td><td>—</td><td>—</td></tr>
+            <tr><td>LPT2</td><td>—</td><td>—</td></tr>
+            <tr><td>LPT3</td><td>—</td><td>—</td></tr>
+          </tbody>
+        </table>
+        <div class="choice">
+          <p class="label">Selected in CONFIG.SYS</p>
+          <dl class="duo">
+            <div><dt>Serial</dt><dd id="serial">—</dd></div>
+            <div><dt>Parallel</dt><dd id="printer">—</dd></div>
+          </dl>
+        </div>
+        <p class="caption check"><span id="port-count">The BIOS equipment list reports the number of serial and parallel ports.</span> Port numbers identify the selected services. Check the selected LPT status on page 4 of <code>RDPCON /MENU</code> when the BIOS reports that port.</p>
+      </div>
+    </section>
+    <section class="card receive">
+      <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Transfer status</h2>
+      <div class="body">
+        <dl class="duo counts">
+          <div><dt>Valid reports</dt><dd id="valid">0</dd></div>
+          <div><dt>Frame errors</dt><dd id="rejected">0</dd></div>
+        </dl>
+        <dl class="meta">
+          <div><dt>Report source</dt><dd id="source">—</dd></div>
+          <div><dt>Read on this computer</dt><dd id="received">—</dd></div>
+        </dl>
+        <dl class="details integrity">
+          <div><dt>Report CRC</dt><dd id="crc">—</dd></div>
+          <div><dt>Serial bytes received</dt><dd id="octets">0</dd></div>
+        </dl>
+        <p class="caption check">The driver captures this inventory at boot. If base memory is pending, type <code>ECHO REPORT&gt;RDPINFO</code> after DOS starts. For the driver location and interrupt vectors, run <code>RDPCON /SNAP</code> and open <a href="#inspector">Inspector</a>.</p>
+      </div>
+    </section>
+  </div>
+  <details class="card">
+    <summary><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6M14 4l-4 16"/></svg>Raw hardware report</summary>
+    <pre id="raw">—</pre>
+  </details>
+  </section>
+  <section class="pane" id="pane-inspector" role="tabpanel" aria-labelledby="tab-inspector" hidden>
+<style>
+#pane-inspector{--free:var(--mint);--app:#8ebcf5;--system:#eeb576;--gap:#3a4b60}
+#pane-inspector .snap-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#pane-inspector h2{font-size:18px}
+#pane-inspector h3{font:600 16px/1.4 "Segoe UI",system-ui,sans-serif;margin:0}
+#pane-inspector .snap-tools{display:flex;gap:8px;flex-wrap:wrap}
+#pane-inspector button{padding:8px 12px;min-height:36px;font-size:13px}
+#snap-open{border-color:#416968;color:var(--mint);background:#173333}
+#pane-inspector .snap-hint{color:var(--muted);font-size:14px;margin-top:3px}
+#snap-note{font:500 13px/1.5 var(--mono);margin:10px 0;color:var(--mint)}
+#snap-note[data-fail=true]{color:var(--error)}
+#snap-empty{background:linear-gradient(110deg,#112932,#131c28 65%);padding:clamp(18px,4vw,46px);display:grid;gap:clamp(15px,4vw,48px);grid-template-columns:clamp(120px,15vw,190px) minmax(0,1fr);align-items:center}
+#snap-empty h3{font-size:clamp(18px,2.3vw,23px);margin-bottom:9px}
+#snap-empty svg{width:100%;max-width:185px;justify-self:center}
+#snap-empty p{max-width:74ch}
+#snap-empty code.cmd{display:block;border:1px solid #33485b;background:var(--inset);padding:9px 14px;border-radius:5px;width:fit-content;margin:14px 0 6px;font-size:16px;user-select:all}
+#snap-tabs{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#snap-tabs button{border-color:transparent;background:none;color:var(--muted)}
+#snap-tabs button:hover{color:var(--ink)}
+#snap-tabs button[aria-pressed=true]{background:#1a3537;border-color:#34625f;color:var(--mint)}
+#snap-select{max-width:100%;padding:9px 10px;color:#def8ee;flex:0 1 auto}
+#pane-inspector .snap-line{margin:13px 0;display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:13px}
+#snap-diff{font:500 13px/1.4 var(--mono);color:#c6d6e7}
+#pane-inspector .snap-check{display:inline-flex;align-items:center;gap:6px;flex:none;cursor:pointer}
+#pane-inspector input[type=checkbox]{accent-color:var(--mint);width:16px;height:16px;margin:0}
+#pane-inspector .snap-card{padding:16px 19px}
+#pane-inspector .snap-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#pane-inspector .snap-metrics dd{font-size:clamp(16px,1.7vw,22px);letter-spacing:-.6px}
+#snap-placement{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;font-size:13px;margin-top:12px;color:var(--muted)}
+#snap-placement strong{font:600 14px/1.4 var(--mono);color:#dbeaf6}
+#snap-placement strong[data-high=true]{color:var(--mint)}
+#snap-bar{height:30px;border-radius:5px;position:relative;overflow:hidden;margin:18px 0 5px;background:repeating-linear-gradient(-45deg,#273341 0 5px,#334559 5px 10px)}
+#snap-bar span{position:absolute;inset-block:0;display:block}
+#snap-bar span:hover{filter:brightness(1.23)}
+#pane-inspector [data-area=free]{background:var(--free)}
+#pane-inspector [data-area=system]{background:var(--system)}
+#pane-inspector [data-area=app]{background:var(--app)}
+#pane-inspector .snap-legend{display:flex;align-items:center;flex-wrap:wrap;gap:5px 16px;color:#c3d1df;font-size:13px}
+#pane-inspector .snap-legend i{width:9px;height:9px;border-radius:2px;display:inline-block;margin-right:5px;background:var(--gap)}
+#pane-inspector .snap-scale{font:12px/1.4 var(--mono);color:var(--muted);margin-bottom:10px}
+#snap-map-note{padding-top:12px;max-width:110ch;color:var(--muted);font-size:13px}
+#snap-map-note[data-partial=true]{color:var(--amber)}
+#pane-inspector .snap-list{margin-top:13px;overflow:hidden}
+#pane-inspector .snap-list .snap-row{padding:12px 17px}
+#pane-inspector .snap-count{font:13px var(--mono);color:var(--mint)}
+#pane-inspector .snap-scroll{max-height:420px;overflow:auto;scrollbar-gutter:stable;border-top:1px solid var(--line)}
+#pane-inspector table{table-layout:auto;border-collapse:separate;border-spacing:0}
+#pane-inspector :is(th,td){width:auto;padding:9px 15px;text-align:left;white-space:nowrap}
+#pane-inspector th{background:#1c2a3b;position:sticky;top:0;z-index:1}
+#pane-inspector td{font:14px/1.4 var(--mono);font-variant-numeric:tabular-nums}
+#pane-inspector td:first-child{color:var(--mint)}
+#pane-inspector td:last-child{font:13px/1.5 "Segoe UI",system-ui,sans-serif}
+#pane-inspector .snap-scroll tr[data-diff=true]{background:#302a22}
+#pane-inspector .snap-scroll tr[data-diff=true] td:last-child{color:var(--amber)}
+#pane-inspector .snap-scroll tr:hover{background:#233443}
+#pane-inspector .snap-emptyrow{text-align:center;padding:22px}
+#snap-query{font:14px/1.4 var(--mono);color:var(--ink);background:var(--inset);border:1px solid #384a60;border-radius:6px;padding:8px 11px;width:230px;max-width:100%;appearance:none}
+#snap-query::placeholder{color:#99aec6}
+#pane-inspector .snap-info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+#pane-inspector .snap-info .details{margin-top:8px}
+#pane-inspector .snap-info .details dd{font-size:13px;max-width:57%}
+#snap-irqs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px;margin-top:14px}
+#snap-irqs div{border:1px solid #38575c;text-align:center;color:var(--mint);background:#152d32;border-radius:6px;padding:8px 3px;font-size:12px}
+#snap-irqs div[data-masked=true]{border-color:#464854;color:#c2cad4;background:#212c38}
+#snap-irqs strong{display:block;font:600 14px/1.6 var(--mono)}
+#pane-inspector .snap-irqs-card{margin-top:13px}
+@media(max-width:940px){
+ #pane-inspector .snap-info{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #pane-inspector .snap-info article:last-child{grid-column:1/-1}
+ #pane-inspector .snap-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #snap-tabs button{padding-inline:8px}
+}
+@media(max-width:660px){
+ #snap-empty{display:block}#snap-empty svg{display:none}
+ #pane-inspector .snap-info{grid-template-columns:minmax(0,1fr)}
+ #snap-irqs{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #pane-inspector .snap-tools{width:100%;gap:5px}
+ #pane-inspector .snap-tools button{flex:1 1 auto;padding:8px 6px}
+ #pane-inspector .snap-tools svg{display:none}
+ #snap-tabs{gap:3px;width:100%}
+ #snap-tabs button{flex:auto;font-size:12px;padding-inline:5px}
+ #snap-select,#snap-query{width:100%}
+ #pane-inspector .snap-card{padding:13px}
+ #pane-inspector .snap-metrics{gap:7px}
+ #pane-inspector .snap-metrics>div{padding:9px}
+ #pane-inspector .snap-metrics dt{font-size:10px;letter-spacing:.4px}
+ #pane-inspector .snap-scroll :is(th,td){padding:8px 10px}
+}
+</style>
+  <div class="snap-row">
+    <div>
+      <h2>System inspector</h2>
+      <p class="snap-hint">Compare two DOS snapshots. Each new capture replaces the oldest one.</p>
+    </div>
+    <div class="snap-tools">
+      <input id="snap-file" type="file" accept=".txt,.rbs" hidden>
+      <button type="button" id="snap-open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V5h6l3 3h9v12zM3 12h18"/></svg>Open snapshot</button>
+      <button type="button" id="snap-save" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Save snapshot</button>
+      <button type="button" id="snap-clear" disabled>Clear both</button>
+    </div>
+  </div>
+  <p role="status" id="snap-note">Waiting for a snapshot from DOS or a saved file.</p>
+  <article class="card" id="snap-empty">
+    <svg viewBox="0 0 176 152" fill="none" aria-hidden="true">
+      <defs>
+        <g id="snap-pins" stroke="#76ccb8" stroke-width="3"><path d="M32 39H21m11 10H21m11 10H21m11 10H21m11 10H21m11 10H21m11 10H21m11 10H21"/></g>
+        <g id="snap-traces" stroke="#385e68" stroke-width="2"><path d="M21 39 10 28V13M21 49H3M21 59l-8 8v18l-8 8v33m16-27-10 10m10 0v30"/><circle cx="10" cy="10" r="3"/><circle cx="5" cy="129" r="3"/><circle cx="21" cy="142" r="3"/></g>
+      </defs>
+      <use href="#snap-traces"/><use href="#snap-traces" transform="translate(176 0) scale(-1 1)"/>
+      <use href="#snap-pins"/><use href="#snap-pins" transform="translate(176 0) scale(-1 1)"/>
+      <rect x="33" y="21" width="110" height="106" rx="8" fill="#11232a" stroke="#426e71" stroke-width="2"/>
+      <rect x="41" y="29" width="94" height="90" rx="4" fill="#1a383d" stroke="#2d5057"/>
+      <circle cx="50" cy="38" r="3" fill="#78e1bb"/>
+      <path d="M52 101h72M52 105h72M52 109h38" stroke="#509489" stroke-width="2"/>
+      <text x="88" y="72" text-anchor="middle" fill="#9bead1" font-family="Consolas, monospace" font-weight="bold" font-size="25">8086</text>
+      <text x="88" y="88" text-anchor="middle" fill="#a2bebe" font-family="Consolas, monospace" font-size="11" letter-spacing="2">REAL MODE</text>
+    </svg>
+    <div>
+      <h3>Check the resident driver and interrupt vectors</h3>
+      <p class="snap-hint">Follow <a href="#setup">Setup</a> to load the driver with <code>/TX</code>. Open the serial port on this computer. At the DOS prompt, run</p>
+      <code class="cmd">RDPCON /SNAP</code>
+      <p class="snap-hint">Run it again after loading a driver. Compare all 256 vectors returned by DOS INT 21h, function 35h, and check the resident driver size. You can also open saved snapshots offline.</p>
+    </div>
+  </article>
+  <div id="snap-dashboard" hidden>
+    <div class="snap-row">
+      <div id="snap-tabs" role="group" aria-label="Inspection view">
+        <button type="button" id="snap-tab-memory" aria-pressed="true" aria-controls="snap-memory">Memory</button>
+        <button type="button" id="snap-tab-vectors" aria-pressed="false" aria-controls="snap-vectors">Interrupts</button>
+        <button type="button" id="snap-tab-system" aria-pressed="false" aria-controls="snap-system">CPU &amp; I/O</button>
+      </div>
+      <select id="snap-select" aria-label="Snapshot to display"></select>
+    </div>
+    <div class="snap-line">
+      <label class="snap-check"><input type="checkbox" id="snap-changes" disabled> Changes only</label>
+      <span id="snap-diff"></span>
+    </div>
+    <section id="snap-memory" aria-label="Memory inspector">
+      <article class="card snap-card">
+        <dl class="duo snap-metrics">
+          <div><dt>Conventional</dt><dd id="snap-ram"></dd></div>
+          <div><dt>Unallocated now</dt><dd id="snap-free"></dd></div>
+          <div><dt>Largest free block</dt><dd id="snap-largest"></dd></div>
+          <div><dt>Resident driver</dt><dd id="snap-driver"></dd></div>
+        </dl>
+        <div id="snap-placement"><strong id="snap-location"></strong><span id="snap-size-note"></span></div>
+        <div id="snap-map" hidden>
+        <div id="snap-bar" role="img" aria-label="Proportional memory map"></div>
+        <div class="snap-row snap-scale"><span>00000h</span><span id="snap-limit"></span></div>
+        <div class="snap-legend">
+          <span><i data-area="system"></i>DOS</span><span><i data-area="app"></i>Programs</span>
+          <span><i data-area="free"></i>Unallocated</span><span><i></i>Outside reported blocks</span>
+        </div>
+        </div>
+        <p id="snap-map-note"></p>
+      </article>
+      <article id="snap-blocks-panel" class="card snap-list" hidden>
+        <div class="snap-row"><h3>Memory control blocks</h3><span id="snap-block-count" class="snap-count"></span></div>
+        <div class="snap-scroll" tabindex="0" aria-label="DOS memory control blocks">
+          <table aria-label="DOS memory control blocks">
+            <thead><tr><th>Segment</th><th>Owner</th><th>Program</th><th>Payload</th><th>Compared with other snapshot</th></tr></thead>
+            <tbody id="snap-blocks"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+    <section id="snap-vectors" class="card snap-list" aria-label="Interrupt inspector" hidden>
+      <div class="snap-row">
+        <h3>Interrupt vectors <span class="snap-count" id="snap-vector-count"></span></h3>
+        <input type="search" id="snap-query" placeholder="INT 21, 60h, BIOS, DOS…" aria-label="Filter by interrupt number, address or label" maxlength="32" spellcheck="false">
+      </div>
+      <div class="snap-scroll" tabindex="0" aria-label="Interrupt vector list">
+        <table aria-label="Interrupt vector list">
+          <thead><tr><th>INT</th><th>Segment:offset</th><th>Address region</th><th>Typical role</th><th>Other snapshot</th></tr></thead>
+          <tbody id="snap-ivt"></tbody>
+        </table>
+      </div>
+      <p class="caption body">Roles are conventional labels. The address region describes where a vector points. Drivers may replace a handler or chain to an earlier one.</p>
+    </section>
+    <section id="snap-system" aria-label="Processor, BIOS and I/O" hidden>
+      <div class="snap-info">
+        <article class="card snap-card"><h3>CPU &amp; BIOS</h3><dl id="snap-machine" class="details"></dl></article>
+        <article class="card snap-card"><h3>Logical BIOS ports</h3><dl id="snap-ports" class="details"></dl><p class="caption">INT 11h reports the port counts. Check the selected numbers in CONFIG.SYS. Only older snapshots include I/O addresses.</p></article>
+        <article class="card snap-card"><h3>RDPBoOm counters</h3><dl id="snap-totals" class="details"></dl><p class="caption">These counters cover the driver since startup. Serial byte counts wrap at 32 bits and packet counts at 16 bits.</p></article>
+      </div>
+      <article id="snap-irq-panel" class="card snap-card snap-irqs-card" hidden>
+        <div class="snap-row"><h3>Master interrupt controller</h3><span id="snap-mask" class="snap-count"></span></div>
+        <div id="snap-irqs"></div>
+        <p class="caption" style="margin-top:12px">The mask shows which interrupt lines the controller allows. An unmasked line may be idle.</p>
+      </article>
+    </section>
+  </div>
+  <p class="safe">Snapshots contain system metadata and interrupt addresses. Older snapshots may also include program names. Run <code>RDPCON /SNAP</code> on the DOS PC for fresh readings over serial.</p>
+</section>
+
+  <section class="pane" id="pane-setup" role="tabpanel" aria-labelledby="tab-setup" hidden>
+    <section class="card aux" id="keybox">
+      <h2>DOS startup and LAN access</h2>
+      <p>Generate a key here and add <code>/KEY=</code> followed by the 32 digits to the <code>/WEB</code> line in CONFIG.SYS. Reboot DOS. Enter the same key here before connecting. Leave blank only for a driver started without a key.</p>
+      <div class="row"><input id="web-key" aria-label="LAN access key" type="password" autocomplete="off" placeholder="32 hexadecimal digits" maxlength="32" spellcheck="false"><button type="button" id="web-key-gen">Generate key</button><button type="button" id="web-key-show">Show / hide</button></div>
+      <output id="key-status">The key is kept in this tab and omitted from reports.</output>
+      <div class="row">
+        <label for="cfg-com">DOS port</label>
+        <select id="cfg-com"><option>COM1</option><option>COM2</option><option>COM3</option><option>COM4</option></select>
+        <label for="cfg-load">Memory</label>
+        <select id="cfg-load"><option>DEVICE</option><option>DEVICEHIGH</option></select>
+        <label for="cfg-mode">Serial and video</label>
+        <select id="cfg-mode" aria-describedby="cfg-info"><option value="auto" selected>Auto</option><option value="bios">Force BIOS</option></select>
+        <button id="cfg-save" type="button">Save DOS setup line</button>
+      </div>
+      <output id="cfg-info" aria-live="polite">Auto uses the serial speed selected above. The default is 9,600 baud.</output>
+      <p>Choose <b>Force BIOS</b> to add <code>/BIOS</code> for both serial and video, with a fixed speed of 9,600 baud. This setting only changes the saved file.</p>
+      <p>Save a single ASCII line for DHCP, /LOG and /WEB with the key and DOS port selected here. For a new setup, copy RDPBOOM.SYS to C:\ first. Back up CONFIG.SYS, then add the line from RDPBOOM.CFG. The file contains the key. Keep it private.</p>
+      <p>Use an isolated, trusted LAN. The key is a bearer token. It travels in clear text over WebSocket and is stored in CONFIG.SYS. This driver has no TLS.</p>
+    </section>
+    <section class="card" id="guide" tabindex="-1">
+      <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 7h8m-8 4h8m-8 4h5"/></svg>Connect the DOS PC</h2>
+      <ol class="steps">
+        <li><strong>Choose your connection</strong>For boot reports and live counters over Ethernet, follow the LAN steps below. For serial diagnostics, use an RS-232 null-modem cable and an unused COM port. If your modern PC needs a USB adapter, choose <span class="warn">USB to RS-232</span>. A TTL adapter uses different voltages.</li>
+        <li><strong>Set up the DOS driver and companion</strong>Use a test copy of your DOS system. Back up <code>CONFIG.SYS</code> and any existing binaries. Copy <code>RDPCON.EXE</code> 1.32 LAB to <code>C:\</code>. Copy <code>RDPBOOM.SYS</code> 1.34 LAB to the same location and restart DOS after configuring it. For Ethernet, also copy the packet driver for your adapter.</li>
+        <li><strong>Load the small driver</strong>Add this line to <code>CONFIG.SYS</code>. Match the port numbers to your DOS PC. Add <code>/LOG</code> to share redirected text or send a text screen.
+          <code class="cmd">DEVICE=C:\RDPBOOM.SYS /COM1 /LPT1 /TX</code>
+          <p>Upgrading from an earlier release? The driver still accepts <code>/LAN</code> and <code>/SNAP</code>. Run these options with RDPCON at the DOS prompt to use them.</p>
+          <p>Estimated 1.34 LAB driver memory by configuration, rounded to 16-byte paragraphs with a 16-byte DOS block header. The Ethernet packet driver uses additional memory. Check the actual allocation on your DOS PC with <code>MEM /C /P</code>.</p>
+          <dl class="facts">
+            <div><dt>Serial only</dt><dd>1,216 bytes</dd></div>
+            <div><dt>Serial with /LOG</dt><dd>1,568 bytes</dd></div>
+            <div><dt>Static IP and ping</dt><dd>5,936 bytes</dd></div>
+            <div><dt>DHCP and ping</dt><dd>6,832 bytes</dd></div>
+            <div><dt>Either IP mode with /WEB</dt><dd>13,872 bytes</dd></div>
+          </dl>
+        </li>
+        <li><strong>Use upper memory if available</strong>Enable upper memory blocks (UMBs) with <code>DOS=UMB</code> or <code>DOS=HIGH,UMB</code>. Load the UMB manager first. Replace the DEVICE line with this one, keeping your port settings and optional <code>/LOG</code>.
+          <code class="cmd">DEVICEHIGH=C:\RDPBOOM.SYS /COM1 /LPT1 /TX</code>
+          <p>On a 286, use a UMB manager compatible with your motherboard. HIMEM.SYS alone supplies no UMBs. EMM386 needs a 386 or later. DOS needs room for the entire file at startup. Check where DOS loaded it after boot.</p>
+        </li>
+        <li><strong>Enable the optional resident LAN service</strong>For Ethernet access while DOS is idle, replace the driver line with the one below. Use a free static address on your own subnet. Keep <code>DEVICEHIGH</code> if needed.
+          <code class="cmd">DEVICE=C:\RDPBOOM.SYS /COM1 /LPT1 /TX /IP=192.168.8.86 /WEB</code>
+          <p>For a dynamic address, replace <code>/IP=192.168.8.86</code> with <code>/DHCP</code>. Either option enables ARP and ping replies. Add <code>/WEB</code> to enable the LAN monitor. Omit all three to keep the driver small and use RDPCON network tests.</p>
+        </li>
+        <li><strong>Read the boot report over Ethernet</strong>Load the Ethernet II packet driver for your adapter on INT 60h. If you have the 3Com 3C5X9PD driver, open its DOS folder and run
+          <code class="cmd">3C5X9PD 0x60</code>
+          <p>The default interrupt is <code>/PKT=60</code>. To change it, choose a free hexadecimal value from 60–6F or 78–7F. Use the same number in both places, for example <code>/PKT=62</code> in CONFIG.SYS and <code>3C5X9PD 0x62</code> at the DOS prompt.</p>
+          <p>Leave DOS at the prompt. In <b>LAN monitor</b>, enter the DOS PC's IPv4 address and select <b>Read inventory</b>. The resident service can find the packet driver after boot. No RDPCON session or serial cable is needed.</p>
+          <p>Wait at the DOS prompt for a few seconds. This command displays the active IP address on the DOS screen. With DHCP it also shows the subnet mask, gateway and DNS addresses. An empty network setting appears as 0.0.0.0.</p>
+          <code class="cmd">ECHO IP&gt;RDPINFO</code>
+          <p>With <code>/DHCP</code>, the driver requests a fresh lease at about half the lease duration or after nine hours, whichever comes first. Renewal runs the next time DOS reports idle time. If the address changes, stop monitoring and enter the new address.</p>
+          <p class="warn">Use /WEB only on an isolated LAN. Without /KEY anyone who can reach TCP port 8086 can read the boot inventory and counters. The packet driver requires its own memory. With a 3C509B, disable Plug and Play and select the correct physical connector before testing.</p>
+        </li>
+        <li><strong>Monitor the LAN connection</strong><b>Inventory</b> reads one boot report from <code>/rdp</code>. <b>Live LAN</b> uses <code>/live</code> for the report and new readings about every three seconds while DOS is idle. Driver ticks count BIOS timer callbacks (INT 1Ch) since the driver started. The 16-bit Ethernet counters wrap at 65,536 packets.
+          <p><b>Auto</b> retries the same IP after a dropped connection or 12 seconds without a reading. The retry delay grows from 2 to 30 seconds. If you opened a serial port, serial reports remain available during the interruption.</p>
+          <p>Click <b>Stop</b> or press <b>Esc</b> to end monitoring and retries. Close the serial port separately. Connection history keeps the last 12 events in this tab. Keep one LAN client connected at a time. If access fails, check the adapter, firewall and browser's local network permissions.</p>
+        </li>
+        <li><strong>Match the serial speed</strong>Start at 9,600 baud, 8 data bits, no parity and 1 stop bit. Auto uses direct serial I/O on compatible UARTs at BIOS addresses 03F8h, 02F8h, 03E8h or 02E8h. For higher speeds, add a setting such as <code>/BAUD=38400</code> to CONFIG.SYS. Select the same rate here before opening the serial port.
+          <p>Auto can fall back to BIOS INT 14h at 9,600 baud. Check the DOS startup message. If it reports a fallback, close the serial port here, select 9,600 and reopen it. Then resend the boot report.</p>
+          <p>To use the BIOS for serial and video, add <code>/BIOS</code> instead of a custom baud setting. Use an RS-232 null-modem cable that carries control signals. Some BIOS implementations wait for CTS or DSR, so a three-wire cable may time out.</p>
+          <p>The browser requests DTR and RTS through Web Serial. If the adapter cannot set those lines, check the cable and adapter before retrying.</p>
+          <p>In desktop Chrome or Edge, select <b>Open serial port</b> and choose this computer's serial adapter. The PCs may use different COM numbers. Start the DOS PC. If the report is missing or shows pending base memory, confirm DOS loaded RDPINFO and resend the report.</p>
+          <code class="cmd">ECHO REPORT&gt;RDPINFO</code>
+          <p>For drivers before 1.26, use <code>ECHO RAPPORT&gt;RDPINFO</code>.</p>
+        </li>
+        <li><strong>Open the local DOS menu</strong>Use a text mode with at least 40 columns and 25 rows. On the DOS keyboard, choose PC (1), network (2), memory (3), ports (4), BIOS (5) or disks (6). Press R to refresh, S to send a hardware snapshot over serial or Esc to exit. <code>RDPCON /HW</code> also prints a local hardware report without the SYS.
+          <code class="cmd">RDPCON /MENU</code>
+        </li>
+        <li><strong>Test the resident driver</strong>With <code>/WEB</code> loaded, stop Auto and Live monitoring and close all connections to the DOS PC. At the local DOS prompt, type either command exactly as shown.
+          <code class="cmd">ECHO DEMO&gt;RDPINFO</code>
+          <p>In text mode the popup appears on the active page. Leave the keyboard idle until <b>Allow once</b> appears, then press <b>F10</b> once. In a recognized graphics mode the driver runs the audio test below.</p>
+          <code class="cmd">ECHO BEEP&gt;RDPINFO</code>
+          <p>This command runs the audio test in any video mode without touching the screen. If the PC speaker is already in use, the audio test stops.</p>
+          <p><b>Audio approval</b> After the third beep, wait about one more second. Press and release <b>F10</b>. Wait about two seconds, then press <b>F10</b> again.</p>
+          <p>For either test, press <b>Esc</b> to decline immediately or let the request expire after 30 seconds. Both tests run locally without <code>RDPCON.EXE</code>. They grant no remote access and install no keyboard hook. Launch games normally without <code>/PLAY</code>. Neither test starts automatically during a game.</p>
+        </li>
+        <li><strong>Test the companion popup separately</strong>At the DOS prompt in a supported text mode, run
+          <code class="cmd">RDPCON /DEMO</code>
+          <p>Three short beeps announce the simulated request. Press <b>F10</b> on the DOS keyboard to approve it and hear two rising tones. Press <b>Esc</b> to decline. A single low tone sounds if you decline or the prompt expires after 30 seconds. The demo stays on the DOS PC and never grants remote access.</p>
+          <p>The prompt uses the active BIOS page. It fits 20–255 columns and 12–255 rows in text modes 00h–03h or 07h. VBE text modes also require BIOS text output and matching dimensions. Modes 00h, 02h and 07h use high contrast. Switching pages cancels the prompt and keeps the new page intact.</p>
+          <p>Compatibility depends on the adapter and its BIOS. Candidates include CGA, EGA, VGA, MCGA, compatible Tandy and PCjr systems, and MDA or Hercules in text mode. Check your own hardware before relying on a particular mode.</p>
+        </li>
+        <li><strong>Simulate session states on the DOS PC</strong>Run this foreground test from the DOS prompt.
+          <code class="cmd">RDPCON /LAB</code>
+          <p>The prompt and beeps match <code>/DEMO</code>. Press <b>F10</b> to replace the prompt with a small <b>ACTIVE</b> indicator on the current text page.</p>
+          <p>Press <b>P</b> to simulate an unsupported video mode (<b>PAUSED</b>). Press <b>R</b> to show <b>SYNC</b>, then <b>ACTIVE</b> one second later. Press <b>L</b> to simulate a lost link (<b>LOST</b>, three low tones) or <b>Esc</b> to stop immediately (<b>STOPPED</b>, two descending tones).</p>
+          <p>The test ends 45 seconds after F10 or sooner if the actual video mode or page changes. It opens no session, captures no screen, uses no network, allows no remote control and leaves no resident program.</p>
+        </li>
+        <li><strong>Check conventional memory during the simulation</strong>At the local MS-DOS 6.22 prompt in text mode, run
+          <code class="cmd">RDPCON /RAM</code>
+          <p>Only this allocation test requests a separate 2,400-byte DOS block. The local dialogs in <code>/DEMO</code> and <code>/LAB</code> now use memory already inside the companion.</p>
+          <p>Press <b>F10</b> to start the same local simulation as <code>/LAB</code>. When it ends, RDPCON reports free conventional memory and the largest free block in bytes. It measures both before reserving the buffer, after F10 and after releasing the buffer. <code>RDPCON.EXE</code> stays loaded for all three readings.</p>
+          <p>To compare memory outside RDPCON, open the package's <code>DOS</code> folder containing <code>RDPCON.EXE</code> and run <code>RAMTEST.BAT</code> instead. This optional script runs <code>MEM</code> before launching RDPCON and again after it exits.</p>
+        </li>
+        <li><strong>Optional game memory test</strong>On DOS 5–7, switch to the game's directory. At the local text prompt, type a command like this one for a trusted game already in that directory.
+          <code class="cmd">RDPCON /PLAY PRINCE.EXE</code>
+          <p>Replace <code>PRINCE.EXE</code> with an 8.3 filename. Use one to eight characters from <code>A–Z</code>, <code>0–9</code>, <code>-</code> and <code>_</code>, followed by <code>.EXE</code> or <code>.COM</code>. Omit paths and arguments.</p>
+          <p>The prompt appears on the active text page. Press <b>F10</b> to launch the game or <b>Esc</b> to cancel. Waiting for the prompt to expire also cancels. This local memory test opens no remote session and shows no in-game popup.</p>
+          <p>While the game runs, DOS suspends RDPCON. Its 4,096-byte block includes a 2,400-byte test area, the program segment prefix (PSP) and the DOS block header. The environment uses additional memory. To sample memory, run <code>RDPCON /GMON</code> before <code>/PLAY</code> and <code>RDPCON /GEND</code> after the game exits.</p>
+        </li>
+        <li><strong>Sample conventional memory around a game</strong>With <code>/IP</code> or <code>/DHCP</code> active, run <code>RDPCON /GMON</code>, play the game, then run <code>RDPCON /GEND</code>. Both commands return to DOS. Only the resident driver samples memory between them, during DOS idle calls (INT 28h) at least 9 ticks apart.
+          <p><b>Free</b> is total free conventional memory. <b>Max</b> is the largest free block. Both are in bytes. <b>Start</b> and <b>End</b> include RDPCON in memory. <b>Low</b> gives each value's lowest sample independently. Samples can come from the DOS prompt, and a game may allow none at all.</p>
+        </li>
+        <li><strong>Measure pauses in LAN service</strong>With <code>/IP</code> or <code>/DHCP</code> active, run <code>RDPCON /MARK</code> just before starting a game. Run <code>RDPCON /STAT</code> immediately after it exits. Use a DOS batch file to keep time at the prompt out of the measurement.
+          <p><code>/STAT</code> ends the measurement and shows timer ticks, LAN service calls during DOS idle time, the longest gap and the final gap. Both gaps use INT 1Ch ticks. A game can change or stop these ticks. The counters cannot measure CPU use or frame rate.</p>
+        </li>
+        <li><strong>Check memory services</strong>At the DOS prompt, run RDPCON without options. Expand <b>DOS memory services</b> above to see EMS pages, free XMS and the UMB chain status.
+          <code class="cmd">RDPCON</code>
+        </li>
+        <li><strong>Verify the resident size</strong>Run this at the DOS prompt and open <a href="#inspector">Inspector</a>. The Memory tab shows the driver size, segment and location. Repeat after loading another driver to compare all 256 interrupt vectors. Use <code>MEM /C /P</code> in MS-DOS 6.22 for a memory allocation list.
+          <code class="cmd">RDPCON /SNAP</code>
+        </li>
+        <li><strong>Test Ethernet on demand</strong>Boot without <code>/IP</code> or <code>/DHCP</code> on the driver line to leave the packet driver available for RDPCON. Follow <a href="#network">Network</a> to load the packet driver and arm a profile. Request it over the serial link from DOS.
+          <code class="cmd">RDPCON /LAN</code>
+          <p>Use <code>RDPCON /NET</code> to retry the last profile or <code>RDPCON /DHCP</code> for a local DHCP test. All three commands are disabled when the resident LAN service owns the adapter.</p>
+        </li>
+        <li><strong>Share text with optional /LOG</strong>With <code>/TX /LOG</code> active, redirect standard output to <code>RDPINFO</code>. Run these examples separately at the DOS prompt. Use an existing text file for the second example.
+          <code class="cmd">DIR&gt;RDPINFO</code>
+          <code class="cmd">TYPE BUILD.LOG&gt;RDPINFO</code>
+          <p>Open <a href="#console">Console</a> and choose <b>Browse inbox</b>. Type <code>LOG</code> to read the latest item or <code>HELP</code> for local commands.</p>
+        </li>
+        <li><strong>Share one DOS text screen</strong>Enable <code>/TX /LOG</code> on the driver line and open the serial port here. From the DOS console, run
+          <code class="cmd">RDPCON /TEXT</code>
+          <p>Press <b>Y</b> for Yes on the DOS keyboard to send the visible text from the active page. Any other key cancels. In <a href="#console">Console</a>, choose <b>Browse inbox</b> and type <code>LOG</code>.</p>
+          <p><code>/TEXT</code> uses the same BIOS text mode checks as <code>/DEMO</code>. The page must fit in the capture buffer. Examples include 40×25, 80×25, 80×43, 80×50 and 132×60. Graphics modes and redirected consoles are excluded.</p>
+        </li>
+        <li><strong>Follow Windows 3.1</strong>In Windows, launch <code>RDPCON.EXE</code> and keep its window open or minimized. It reports every 12 seconds while Windows schedules it. When you exit Windows, run <code>RDPCON</code> again at the DOS prompt.
+          <p id="mode-limits">These signals describe the reporting program’s environment. A closed window or an overdue signal cannot confirm a return to real mode. DOS readings are snapshots.</p>
+        </li>
+        <li><strong>Keep a copy</strong>Save the boot report from <a href="#hardware">Hardware</a> and snapshots from <a href="#inspector">Inspector</a>. Choose <b>Save log</b> to export the latest complete DOS text. This tab keeps the last 16 inbox items and two snapshots until you reload it.</li>
+      </ol>
+      <p class="caption check">Check that the driver activated <code>RDPINFO</code> before redirecting output. If the device is absent, DOS may create or overwrite a file with that name. Only send text you intend to share. Programs that draw directly to the screen may bypass standard output.</p>
+    </section>
+    <details class="card" id="bench">
+      <summary>Physical 286 checklist</summary>
+      <div class="bench-body">
+        <p class="caption">Check each result you observe on the real PC. Record skipped tests and any problems in the notes. Save the report before closing or reloading this page.</p>
+        <label><input type="checkbox" id="bench1" value="Boot and memory"><span>Back up the boot files. Compare <code>MEM /C /P</code> before and after loading RDPBOOM.SYS. Record the driver location and free conventional RAM.</span></label>
+        <label><input type="checkbox" id="bench2" value="Serial inventory"><span>Record the DOS startup mode and speed. Check the boot report at 9,600 baud first, then verify a fresh <code>RDPCON /SNAP</code> in Inspector. Compare the BIOS port counts and the COM and LPT selections with your setup.</span></label>
+        <label><input type="checkbox" id="bench3" value="Local menu"><span>Open all six pages of <code>RDPCON /MENU</code>. Test R, S and Esc. Compare <code>RDPCON /HW</code> with the PC. Check that free memory returns to its previous level.</span></label>
+        <label><input type="checkbox" id="bench4" value="Text confirmation"><span>With /TX /LOG, cancel <code>RDPCON /TEXT</code> with Esc and verify that the inbox stays unchanged. Repeat with Y and compare the text with the DOS screen.</span></label>
+        <label><input type="checkbox" id="bench5" value="Ethernet and ping"><span>On an isolated LAN, load the 3Com packet driver. Verify the IP settings with <code>ECHO IP&gt;RDPINFO</code> and check for four ping replies from the DOS PC while it is idle.</span></label>
+        <label><input type="checkbox" id="bench6" value="Live LAN"><span>With /WEB, open Live LAN. Check that the driver tick count advances and both counters change during a second ping test.</span></label>
+        <label><input type="checkbox" id="bench7" value="Reconnect"><span>Choose Auto. Disconnect the network cable for 20 seconds, reconnect it and check that monitoring resumes at the same IP address.</span></label>
+        <label><input type="checkbox" id="bench8" value="Return to DOS"><span>Try a DOS application and, if installed, Windows 3.1 with RDPCON. The network service can pause while DOS is busy. Record any gaps and check ping and serial reports on return to DOS.</span></label>
+        <label><input type="checkbox" id="bench9" value="Access key"><span>With /KEY enabled, check that a blank key returns no inventory and the configured key allows Live LAN.</span></label>
+        <label><input type="checkbox" id="bench10" value="Serial files"><span>Send a test file using <code>RDPCON /XFER</code> and R. Rename RDPIN.DAT to RDPOUT.DAT and use S to send it back. Compare the two files on the modern PC.</span></label>
+        <label><input type="checkbox" id="bench11" value="Graphics"><span>If a graphics mode is available at the DOS prompt, use <code>RDPCON /XFER</code> and G. Save the PNG, compare it with the screen and record the mode.</span></label>
+        <textarea id="bench-notes" rows="3" aria-label="Hardware test notes" placeholder="PC model, DOS version, memory, adapter, skipped tests and observations"></textarea>
+        <button type="button" id="bench-save">Save test report</button><output id="bench-count" aria-live="polite">0 of 11 verified</output>
+      </div>
+    </details>
+  </section>
+</main>
+<footer class="wrap">
+  <p class="caption">RDPBoOm8086 · Match the DOS serial speed. BIOS mode always uses 9,600 baud. Leave ports used by a mouse or modem alone.</p>
+</footer>
+<script>
+'use strict';
+(() => {
+  const $=part=>document.getElementById('net-'+part);
+  const text=(id,value)=>{$(id).textContent=String(value)};
+  const inputs=['ip','mask','gateway','peer','dns1','dns2'];
+  const results=[...inputs,'mac','hop','server','lease'];
+  const none='—';
+  let online=false,armed=null,pending=null,readyToSave=null;
+  const messages=[
+    ['Ping reply received','The target replied to the DOS PC. The console still uses the serial link.'],
+    ['Serial request timed out','Arm a profile in this tab before typing RDPCON /LAN on the DOS PC.'],
+    ['Profile rejected','Check the serial link, arm the profile again and retry from DOS.'],
+    ['Invalid IPv4 settings','Check the address, mask, gateway and ping target.'],
+    ['Packet driver missing','Load an Ethernet II packet driver at the DOS prompt. Match its interrupt to /PKT in CONFIG.SYS.'],
+    ['ARP unavailable','The driver could not reserve ARP. Check whether another TCP/IP stack is using the packet driver.'],
+    ['MAC address unavailable','The Ethernet driver did not return a usable adapter address.'],
+    ['ARP transmission failed','Check the adapter settings and cable, then retry from DOS.'],
+    ['ARP timed out','Check the link, subnet and next hop. No matching ARP reply arrived.'],
+    ['IPv4 unavailable','The driver could not reserve IPv4. Check whether another TCP/IP stack is active.'],
+    ['Ping transmission failed','The packet driver could not send the ICMP echo request.'],
+    ['No ping reply','The target may be offline or filtering ICMP. Check the route and try a known local target.'],
+    ['Driver release failed','The packet driver kept a handle open. A small receiver may stay in memory to reject late packets. Reboot DOS before retrying.'],
+    ['No stored profile','Arm a profile and type RDPCON /LAN on the DOS PC.'],
+    ['DHCP interface unavailable','The driver could not reserve the interface for DHCP. Check for another active network stack.'],
+    ['DHCP discovery failed','The DOS PC could not send DHCPDISCOVER. Check the packet driver.'],
+    ['No DHCP offer','Check the link and confirm that a DHCP server is available on this network.'],
+    ['DHCP request failed','The DOS PC could not send DHCPREQUEST. Check the packet driver.'],
+    ['DHCP acknowledgement timed out','The DHCP server did not confirm the request. Try the test again.'],
+    ['DHCP request declined','The DHCP server declined this address. Repeat the test to request a new lease.'],
+    ['Invalid DHCP lease','The reply did not supply usable network settings. Check the DHCP configuration.'],
+    ['Lease received without a target','No gateway was supplied. Enter a local ping target, arm the profile and retry from DOS.']
+  ];
+  const hex=(v,n)=>v.toString(16).padStart(n,'0').toUpperCase();
+  function crc(body){
+    let sum=65535;
+    for(let i=0;i<body.length;i++){
+      sum^=body.charCodeAt(i);
+      for(let j=0;j<8;j++)sum=(sum>>>1)^((sum&1)?0xa001:0);
+    }
+    return hex(sum,4);
+  }
+  const address=v=>[v>>>24,(v>>>16)&255,(v>>>8)&255,v&255].join('.');
+  function unicast(v){
+    const first=v>>>24;
+    return first>0&&first<224&&first!==127;
+  }
+  function invalid(field,message){
+    const e=Error(message);e.field=field;throw e;
+  }
+  function parseAddress(field,label,required=false){
+    const value=$(field).value.trim();
+    if(!value&&!required)return 0;
+    const octets=value.split('.');
+    if(octets.length!==4||octets.some(n=>!/^(?:0|[1-9]\d{0,2})$/.test(n)||Number(n)>255))
+      invalid(field,'Enter '+label+' as four decimal numbers between 0 and 255.');
+    const num=octets.reduce((a,b)=>256*a+Number(b),0);
+    if(field!=='mask'&&!unicast(num))invalid(field,'Choose a unicast IPv4 address for '+label+'.');
+    return num;
+  }
+  function validateStatic(p){
+    const [ip,mask,gateway,peer,dns1,dns2]=p;
+    const prefix=Math.clz32(~mask);
+    if(prefix<8||prefix>30||((0xffffffff<<(32-prefix))>>>0)!==mask)
+      invalid('mask','Use a contiguous subnet mask from /8 through /30, such as 255.255.255.0.');
+    const local=v=>(v&mask)===(ip&mask);
+    const host=v=>unicast(v)&&(!local(v)||((v&~mask)!==0&&(v&~mask)!==~mask));
+    if(!host(ip))invalid('ip','Enter a host address inside the subnet. Network and broadcast addresses are reserved.');
+    if(gateway&&(!host(gateway)||!local(gateway)||gateway===ip))
+      invalid('gateway','The gateway must be a different host in the same subnet.');
+    if(!peer)invalid('peer','Enter a local ping target when the gateway is blank.');
+    if(!host(peer)||peer===ip)invalid('peer','Choose a different host as the ping target.');
+    if(!local(peer)&&!gateway)invalid('gateway','Enter a gateway to reach a ping target outside your subnet.');
+    if(dns1&&!host(dns1))invalid('dns1','Enter a valid primary DNS server address.');
+    if(dns2&&!host(dns2))invalid('dns2','Enter a valid secondary DNS server address.');
+  }
+  function profile(){
+    const peer=parseAddress('peer','the ping target');
+    const dhcp=$('dhcp').checked;
+    const values=dhcp?[0,0,0,peer,0,0]:[
+      parseAddress('ip','the IP address',true),parseAddress('mask','the subnet mask',true),
+      parseAddress('gateway','the gateway'),peer,parseAddress('dns1','primary DNS'),parseAddress('dns2','secondary DNS')
+    ];
+    if(!dhcp){values[3]=peer||values[2];validateStatic(values)}
+    return {kind:dhcp?'DH':'IP',body:values.map(n=>hex(n,8)).join('')};
+  }
+  function note(message,tone=''){
+    $('note').dataset.tone=tone;text('note',message);
+  }
+  function status(title,hint,tone=''){
+    $('status').dataset.tone=tone;text('verdict',title);text('reason',hint);
+  }
+  function clearResults(){
+    readyToSave=null;$('save').disabled=true;
+    for(const id of results)text('result-'+id,none);
+    text('code','RDPCON');
+  }
+  function idle(){
+    $('editor').disabled=false;$('arm').disabled=!online;
+    $('arm').dataset.action='arm';text('arm','Arm profile');
+    note(online?'Arming allows one reply to a profile request from DOS.':'Open the serial port to arm a profile. The DOS PC must request it.');
+  }
+  function clearPending(){
+    if(pending)clearTimeout(pending.timer);
+    pending=null;
+  }
+  function connected(open){
+    online=!!open;armed=null;clearPending();idle();
+    if(online){
+      clearResults();
+      status('Ready for a DOS request','Load the packet driver and follow the steps below.');
+    }else if(!readyToSave){
+      clearResults();
+      status('No result yet','The DOS PC runs the network test. The console stays on the serial link.');
+    }else{
+      status('Saved test result','The port is closed. These values are from the last static test.');
+    }
+  }
+  function resetErrors(){
+    for(const field of inputs)$(field).removeAttribute('aria-invalid');
+  }
+  function mode(){
+    const auto=$('dhcp').checked;
+    $('automatic').hidden=!auto;$('manual').hidden=auto;
+    text('peer-help',auto?'Leave blank to ping the gateway supplied by DHCP, or enter an IPv4 address.':
+      'Leave blank to ping the gateway. Without a gateway, enter a target on your subnet.');
+    resetErrors();idle();
+  }
+  $('dhcp').onchange=$('static').onchange=mode;
+  for(const field of inputs){
+    $(field).oninput=()=>{
+      $(field).removeAttribute('aria-invalid');
+      if($('note').dataset.tone==='error')idle();
+    };
+  }
+  $('form').onsubmit=event=>{
+    event.preventDefault();
+    if(!online||pending)return;
+    if(armed){armed=null;idle();note('Profile disarmed. No settings were sent.');return}
+    resetErrors();
+    try{armed=profile()}
+    catch(error){
+      const el=$(error.field);
+      if(el){el.setAttribute('aria-invalid','true');el.focus()}
+      note(error.message,'error');return;
+    }
+    $('editor').disabled=true;$('arm').dataset.action='cancel';
+    text('arm','Disarm profile');
+    note('Armed for one reply. Type RDPCON /LAN at the DOS prompt.','active');
+  };
+  function failed(attempt,message){
+    if(pending!==attempt)return;
+    clearPending();idle();note('Arm the profile again before repeating RDPCON /LAN.','error');
+    status('No test result',message,'warn');
+  }
+  function reply(id,send){
+    if(!online||pending)return;
+    if(!armed){note('DOS requested settings. Arm the profile first, then repeat RDPCON /LAN.','error');return}
+    const payload='@'+armed.kind+'03|'+id+'|'+armed.body;
+    // Consume the permission synchronously, before accessing the port.
+    armed=null;
+    const attempt=pending={id};
+    attempt.timer=setTimeout(()=>failed(attempt,'The serial link returned no result within 25 seconds. Check the DOS PC.'),25000);
+    clearResults();text('code','#'+id);
+    $('arm').disabled=true;text('arm','Waiting for DOS…');$('arm').dataset.action='wait';
+    status('Test in progress','Waiting for the Ethernet result over the serial link.','warn');
+    note('Sending the profile to DOS…');
+    try{
+      Promise.resolve(send(payload+'*'+crc(payload)+'\r\n')).then(()=>{
+        if(pending===attempt)note('Profile sent. Keep the serial link open until the test finishes.','active');
+      },()=>failed(attempt,'The browser could not send the profile. Check the serial cable.'));
+    }catch{failed(attempt,'The browser could not send the profile. Check the serial cable.')}
+  }
+  function leaseText(seconds){
+    if(!seconds)return none;
+    if(seconds===0xffffffff)return 'Unlimited';
+    const days=Math.floor(seconds/86400),hours=Math.floor(seconds/3600)%24;
+    const minutes=Math.floor(seconds/60)%60,secs=seconds%60;
+    return [days&&days+'d',hours&&hours+'h',minutes&&minutes+'m',secs&&secs+'s'].filter(Boolean).join(' ');
+  }
+  function display(m){
+    const [,id,ss,mac,hop,network,kind,dns,server,lease]=m;
+    const result=messages[parseInt(ss,16)];
+    if(!result)throw Error('Unknown Ethernet status code.');
+    const v=(network+dns).match(/.{8}/g).map(raw=>parseInt(raw,16));
+    const dhcp=kind==='D';
+    if(ss==='00'){
+      validateStatic(v);
+      if([mac,hop].some(raw=>raw==='000000000000'||(parseInt(raw.slice(0,2),16)&1)))
+        throw Error('Invalid Ethernet address in successful test.');
+    }
+    if(pending&&pending.id!==id)return;
+    if(pending){clearPending();idle()}
+    clearResults();
+    text('code',(dhcp?'DHCP':'Static')+' · #'+id+' · '+ss+'h');
+    for(const [i,field] of inputs.entries())text('result-'+field,v[i]?address(v[i]):none);
+    for(const [field,raw] of [['mac',mac],['hop',hop]]){
+      text('result-'+field,raw==='000000000000'?none:raw.match(/../g).join(':'));
+    }
+    if(dhcp){
+      const dhcpIP=parseInt(server,16);
+      text('result-server',dhcpIP?address(dhcpIP):none);
+      text('result-lease',leaseText(parseInt(lease,16)));
+    }
+    status(...result,ss==='00'?'ok':ss==='15'?'warn':'error');
+    if(!dhcp&&ss==='00'){
+      readyToSave=v;$('save').disabled=false;
+    }
+  }
+  function line(raw,send){
+    if(!/^@(?:RQ|RN)03\|/.test(raw))return false;
+    if(!online)return true;
+    if(!/\*[0-9A-F]{4}$/.test(raw)||crc(raw.slice(0,-5))!==raw.slice(-4))
+      throw Error('Ethernet frame CRC mismatch. Retry from DOS.');
+    const body=raw.slice(0,-5);
+    const request=/^@RQ03\|([0-9A-F]{4})$/.exec(body);
+    if(request){reply(request[1],send);return true}
+    const response=/^@RN03\|([0-9A-F]{4})\|([0-9A-F]{2})\|([0-9A-F]{12})\|([0-9A-F]{12})\|([0-9A-F]{32})\|([DS])\|([0-9A-F]{16})\|([0-9A-F]{8})\|([0-9A-F]{8})$/.exec(body);
+    if(!response)throw Error('Invalid Ethernet frame. Retry from DOS.');
+    display(response);return true;
+  }
+  $('save').onclick=()=>{
+    if(!readyToSave)return;
+    const [ip,mask,gw,,d1,d2]=readyToSave;
+    const interrupt=$('int').value||'60';
+    if(!/^(6[0-9A-F]|7[8-9A-F])$/.test(interrupt))return;
+    const lines=['PACKETINT 0x'+interrupt,'IPADDR '+address(ip),'NETMASK '+address(mask)];
+    if(gw)lines.push('GATEWAY '+address(gw));
+    if(d1||d2)lines.push('NAMESERVER '+address(d1||d2));
+    // DOS text: ASCII bytes, CRLF, no UTF-8 BOM.
+    const file=new Blob([lines.join('\r\n')+'\r\n'],{type:'text/plain'});
+    const a=document.createElement('a'),url=URL.createObjectURL(file);
+    a.download='MTCP.CFG';a.href=url;document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+  mode();
+  window.RdpNet=Object.freeze({connected,line});
+})();
+
+
+</script>
+<script>
+// Browser-only, read-only tree built from explicitly selected File objects.
+// No path is ever resolved by the operating system or sent to the DOS machine.
+class ProjectView {
+  #root = {name: '', children: new Map(), parent: null};
+  #here = this.#root;
+  #count = 0;
+  #label = 'No folder selected';
+  #encoding;
+  #conflicts = 0;
+  #key(name) { return name.normalize('NFC').toUpperCase(); }
+  #drive;
+  constructor(files = [], encoding = 'utf-8',drive = 'P') {
+    this.#drive = drive === 'L' ? 'L' : 'P';
+    this.#encoding = String(encoding || 'utf-8').toLowerCase().replace(/^ibm-?/, 'cp');
+    const selected = Array.from(files);
+    if (!selected.length) return;
+    const parts = selected.map(file => String(file.webkitRelativePath || file.name || '').split(/[\\/]/));
+    const top = parts[0][0];
+    const folder = !!selected[0].webkitRelativePath && parts.every((path,i) =>
+      !!selected[i].webkitRelativePath && path.length > 1 && path[0] === top);
+    const unsafe = text => !text || text === '.' || text === '..' ||
+      /[\x00-\x1f\x7f"*:<>?|\\/\u202a-\u202e\u2066-\u2069]/.test(text);
+    this.#label = folder && !unsafe(top) ? top : 'Selected files';
+    for (let i = 0; i < selected.length; i++) {
+      const path = parts[i].slice(folder ? 1 : 0);
+      if (path.length > 128 || path.some(unsafe)) {this.#conflicts++; continue;}
+      let item = this.#root;
+      for (let j = 0; j < path.length; j++) {
+        const name = path[j], key = this.#key(name), last = j === path.length - 1;
+        const existing = item.children.get(key);
+        if (existing && (last || !existing.children || existing.name !== name)) {
+          existing.conflict = true;
+          this.#conflicts++;
+          break;
+        }
+        if (!existing) {
+          const child = {name, parent: item};
+          if (last) {child.file = selected[i]; this.#count++;}
+          else child.children = new Map();
+          item.children.set(key, child);
+        }
+        item = item.children.get(key);
+      }
+    }
+  }
+  get label() {return this.#label;}
+  get count() {return this.#count;}
+  get prompt() {return this.#path(this.#here) + '>';}
+  #path(node) {
+    const path = [];
+    while (node.parent) {path.unshift(node.name); node = node.parent;}
+    return this.#drive+':\\' + path.join('\\');
+  }
+  #resolve(raw, list = false) {
+    let path = raw.replace(/\//g, '\\');
+    if (/^[a-z]:/i.test(path) && path[0].toUpperCase()!==this.#drive)
+      throw Error(this.#drive==='P'?'The project is on P: only.':'The inbox is on L: only.');
+    path = path.replace(/^[pl]:/i, '');
+    if (/^\\\\|[:<>"|\x00-\x1f]/.test(path)) throw Error('Invalid project path.');
+    let node = path.startsWith('\\') ? this.#root : this.#here;
+    const parts = path.split('\\').filter(Boolean);
+    let mask = '';
+    if (list && parts.length && /[?*]/.test(parts.at(-1))) mask = parts.pop();
+    for (const name of parts) {
+      if (!node.children) throw Error('A folder was expected.');
+      if (name === '.') continue;
+      if (name === '..') {node = node.parent || this.#root; continue;}
+      if (/[?*]/.test(name)) throw Error('Use wildcards in the final part of DIR only.');
+      node = node.children.get(this.#key(name));
+      if (!node) throw Error('Path not found in the selected project.');
+      if (node.conflict) throw Error('This name is ambiguous in DOS. Select a folder with unique names.');
+    }
+    if (!node.children && (mask || path.endsWith('\\'))) throw Error('A folder was expected.');
+    return {node, mask};
+  }
+  #sort(node) {
+    return [...node.children.values()].sort((a,b) => Number(!!b.children)-Number(!!a.children) ||
+      this.#key(a.name).localeCompare(this.#key(b.name), 'en'));
+  }
+  // Iterative wildcard matching. Only * and ? are special, never regex operators.
+  #match(name, pattern) {
+    if (!pattern || pattern === '*' || pattern === '*.*') return true;
+    let mask = this.#key(pattern), text = this.#key(name);
+    if (!text.includes('.') && mask.endsWith('.*')) mask = mask.slice(0,-2);
+    if (mask.endsWith('.') && !text.includes('.')) mask = mask.slice(0,-1);
+    let i=0, j=0, restart=-1, pos=0;
+    while (i < text.length) {
+      if (mask[j] === '?' || mask[j] === text[i]) {i++;j++;}
+      else if (mask[j] === '*') {restart=j++;pos=i;}
+      else if (restart >= 0) {j=restart+1;i=++pos;}
+      else return false;
+    }
+    while (mask[j] === '*') j++;
+    return j === mask.length;
+  }
+  #list(path) {
+    const {node,mask} = this.#resolve(path, true);
+    const folder = node.children ? node : node.parent;
+    const rows = ['Directory of ' + this.#path(folder), ''];
+    const entries = node.children ? this.#sort(node).filter(e => this.#match(e.name,mask)) : [node];
+    let n=0, total=0;
+    for (const e of entries) {
+      if (e.file) {n++;total+=e.file.size || 0;}
+      if (rows.length < 502) {
+        const tag = e.conflict ? 'CONFLICT' : e.children ? '<DIR>' : (e.file.size || 0).toLocaleString('en-US');
+        rows.push(tag.padStart(13,' ') + '  ' + e.name);
+      }
+    }
+    if (entries.length>500) rows.push('... ' + (entries.length-500) + ' more entries. Narrow the DIR pattern.');
+    rows.push('',n+' file(s)   '+total.toLocaleString('en-US')+' bytes   '+(entries.length-n)+' folder(s)');
+    if (this.#conflicts) rows.push('Some names were skipped or marked because they are invalid or ambiguous in DOS.');
+    return rows.join('\n');
+  }
+  #tree(path) {
+    const {node} = this.#resolve(path);
+    if (!node.children) throw Error('TREE requires a folder.');
+    const rows=[this.#path(node)];
+    const visit=(folder, prefix)=>{
+      const entries=this.#sort(folder);
+      for (let i=0;i<entries.length;i++) {
+        if (rows.length>500) return;
+        const e=entries[i], end=i===entries.length-1;
+        rows.push(prefix+(end?'└─ ':'├─ ')+e.name+(e.children?'\\':'')+(e.conflict?' [ambiguous]':''));
+        if (e.children && !e.conflict) visit(e,prefix+(end?'   ':'│  '));
+      }
+    };
+    visit(node,'');
+    if (rows.length>500) rows.push('... Tree limited to 500 entries.');
+    return rows.join('\n');
+  }
+  async #read(node) {
+    const file=node.file;
+    if (!file) throw Error('Specify a text file, not a folder.');
+    if (/\.(exe|com|sys|obj|lib|dll|bin|o|zip|arc|arj|img|gif|ico|bmp|pcx|jpe?g|png|pdf|wav|mp3|gz|7z|rar|pdb|wasm|class|iso)$/i.test(node.name) && !/^config\.sys$/i.test(node.name))
+      throw Error('Binary formats cannot be opened as text.');
+    if (file.size>1048576) throw Error('Text files are limited to 1 MiB.');
+    let bytes;
+    try {bytes=new Uint8Array(await file.arrayBuffer());}
+    catch {throw Error('This file is unavailable. Select the folder again.');}
+    if (bytes.length>1048576) throw Error('Text files are limited to 1 MiB.');
+    if (bytes.at(-1)===26) bytes=bytes.subarray(0,bytes.length-1);
+    if (bytes.some(b=>(b<32 && ![9,10,12,13].includes(b)) || b===127))
+      throw Error('This file contains binary or control data.');
+    const table=ProjectView.#pages[this.#encoding];
+    if (typeof table==='string') {
+      const chunks=[];
+      for(let offset=0;offset<bytes.length;offset+=8192){
+        let s='';
+        for (const b of bytes.subarray(offset,offset+8192)) s+=b<128?String.fromCharCode(b):table[b-128];
+        chunks.push(s);
+      }
+      return chunks.join('');
+    }
+    if (!['utf-8','utf8','windows-1252','cp1252'].includes(this.#encoding)) throw Error('Unsupported text encoding.');
+    try {return new TextDecoder(this.#encoding,{fatal:true}).decode(bytes);}
+    catch {throw Error('Unable to decode as '+this.#encoding.toUpperCase()+'. Choose another text encoding.');}
+  }
+  static #pages={cp437: "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■ ", cp850: "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤ÁÂÀ©╣║╗╝¢¥┐└┴┬├─┼ãÃ╚╔╩╦╠═╬¤ðÐÊËÈıÍÎÏ┘┌█▄¦Ì▀ÓßÔÒõÕµþÞÚÛÙýÝ¯´­±‗¾¶§÷¸°¨·¹³²■ "};
+  static dosText(bytes,cp) {
+    const table=ProjectView.#pages[cp==='437'?'cp437':'cp850'];
+    let out='';
+    for(const b of bytes)out+=b>=128?table[b-128]:String.fromCharCode(b);
+    return out.replace(/\r\n?/g,'\n').replace(/\f/g,'\n');
+  }
+  #excerpt(s) {
+    const clean=s.replace(/\r\n?/g,'\n').replace(/\f/g,'\n').replace(/[\u202a-\u202e\u2066-\u2069]/g,'?');
+    return clean.length>32768 ? clean.slice(0,32768)+'\n... Output limited to 32,768 characters.' : clean;
+  }
+  async command(input) {
+    const line=String(input).trim().replace(/^cd(?=\.{1,2}(?:$|[\\/])|[\\/])/i,'CD ');
+    const m=/^(dir|cd|type|find|errors|tree|pwd|export)(?:\s+([\s\S]*))?$/i.exec(line);
+    if (!m) return null;
+    const verb=m[1].toUpperCase();
+    if (!this.count) return {text:'No project files are available. Select a folder first.'};
+    if (line.length>1024) return {text:'Command limited to 1,024 characters.'};
+    try {
+      let path=m[2]||'', find;
+      if (verb==='FIND') {
+        const f=/^"([^"]+)"\s+(.+)$/.exec(path);
+        if (!f) throw Error('Usage   FIND "text" file');
+        find=this.#key(f[1]);path=f[2];
+      }
+      path=path.replace(/^"([^"]*)"$/,'$1');
+      if (verb==='DIR') return {text:this.#excerpt(this.#list(path))};
+      if (verb==='TREE') return {text:this.#excerpt(this.#tree(path))};
+      if (verb==='CD'||verb==='PWD') {
+        if (verb==='PWD' && path) throw Error('Usage   PWD');
+        const {node}=this.#resolve(path);
+        if (!node.children) throw Error('A folder was expected.');
+        this.#here=node;
+        return {text:this.#path(this.#here)};
+      }
+      if (!path) throw Error('Usage   '+verb+' file');
+      const {node}=this.#resolve(path);
+      const text=await this.#read(node);
+      if (verb==='TYPE') return {text:this.#excerpt(text)||'[Empty file]'};
+      if (verb==='EXPORT') {
+        let name=node.name.replace(/[^a-zA-Z0-9_. -]/g,'_').replace(/^[. ]+/,'').slice(0,100)||'report';
+        if (/^(con|prn|aux|nul|com[0-9]|lpt[0-9])(?:[. ]|$)/i.test(name)) name='_'+name;
+        if (!/\.txt$/i.test(name)) name+='.txt';
+        return {text:'Text copy prepared as '+name+'.',download:{name,text}};
+      }
+      const lines=text.split(/\r\n?|\n/), found=[];
+      const issue=/\b(?:fatal(?:\s+error)?|errors?|warnings?|undefined\s+(?:reference|symbol)|unresolved\s+external|failed|[A-Z]{1,4}\d{3,5})\b|\*\*[Ee]rror/i;
+      for (let i=0;i<lines.length;i++) {
+        const s=lines[i];
+        const match=find ? this.#key(s).includes(find) : issue.test(s.replace(/\b0\s+(?:errors?|warnings?)\b/gi,''));
+        if(match)found.push(String(i+1).padStart(5)+'  '+s);
+        if(found.length===200){found.push('... Display limited to 200 matches.');break;}
+      }
+      return {text:this.#excerpt(found.join('\n')) || (find?'No matching lines.':'No diagnostic lines found.')};
+    } catch(e) {
+      return {text:e instanceof Error ? e.message : 'Unable to read this project item.'};
+    }
+  }
+}
+
+'use strict';
+// Snapshot decoder is strictly local. Its only inputs are diagnostic frames.
+// Live serial sessions and offline imports each have their own assembler.
+function createInspector({validateCRC,download,notice,reject}){
+  const $=n=>document.getElementById('snap-'+n);
+  const set=(n,v)=>{$(n).textContent=String(v)};
+  const hex=(n,w=4)=>n.toString(16).toUpperCase().padStart(w,'0');
+  const h=(n,w=4)=>hex(n,w)+'h';
+  const fmt=n=>n.toLocaleString('en-US');
+  const bytes=n=>fmt(n)+' B';
+  const port=n=>!n||n===65535?'Not reported':h(n);
+  const addr=(s,o)=>hex(s)+':'+hex(o);
+  const views=['memory','vectors','system'];
+  const families=['Unknown','8086 / 8088 class','80286 class','80386 or later'];
+  const captures=[];
+  let selected=0,view='memory',epoch=0,serial=null;
+  const requireData=(ok,message='Invalid snapshot fields.')=>{if(!ok)throw Error(message)};
+  const feedback=(s,problem=false)=>{
+    set('note',s);$('note').dataset.fail=String(problem);
+  };
+  function el(tag,text){
+    const node=document.createElement(tag);
+    if(text!==undefined)node.textContent=String(text);
+    return node;
+  }
+  function decode(item){
+    const {b,n,id,raw}=item;
+    const data=new DataView(b.buffer),word=i=>data.getUint16(i,true),dword=i=>data.getUint32(i,true);
+    const count=word(40),status=b[42],ram=word(8)*1024;
+    requireData(n>=1088&&String.fromCharCode(...b.subarray(0,4))==='RB04','Invalid snapshot header.');
+    requireData(count<=128&&n===1088+count*16,'Unexpected snapshot size.');
+    requireData(status<=3&&(status!==0||!count)&&(status!==1||count>0),'Invalid memory block count.');
+    requireData(b[6]<=3&&ram>0&&ram<=640*1024&&word(38)>0&&b[60]>=1&&b[60]<=4&&b[61]>=1&&b[61]<=3);
+    requireData(!b[43]||b[43]>=0x60&&b[43]<=0x80);
+    requireData(b[62]<=1&&b[63]<=1);
+    const blocks=[],owners=new Map(),complete=status===1;
+    let next=0,largest=0,free=0;
+    for(let i=0;i<count;i++){
+      const p=1088+i*16,seg=word(p),owner=word(p+2),len=word(p+4),type=b[p+6];
+      const name=String.fromCharCode(...b.subarray(p+8,p+16));
+      requireData(seg>=0x50&&(!i||seg===next)&&b[p+7]===0&&/^[\x00\x20-\x7e]{8}$/.test(name),'Invalid memory block header.');
+      requireData(type===77||(type===90&&i===count-1),'Invalid memory block chain.');
+      requireData(i!==count-1||!complete||type===90,'Missing end of the memory block chain.');
+      next=seg+len+1;
+      requireData(next*16<=ram,'Memory block exceeds conventional RAM.');
+      if(owner>8&&owner===seg+1)owners.set(owner,name.replace(/\x00/g,' ').trim());
+      if(owner===0){free+=len*16;largest=Math.max(largest,len*16)}
+      const area=owner===0?'free':owner===8?'system':'app';
+      blocks.push({seg,owner,area,size:len*16,next});
+    }
+    for(const block of blocks)block.name=block.owner===8?'DOS':!block.owner?'Unallocated':owners.get(block.owner)||'Unnamed';
+    const vectors=Array.from({length:256},(_,i)=>{
+      const p=64+i*4,off=word(p),seg=word(p+2);
+      return {i,addr:addr(seg,off),physical:seg*16+off};
+    });
+    // v1.1 reserves the legacy raw-address and IRQ fields. A zero byte there
+    // must not be displayed as an unmasked controller or a zero clock.
+    const standard=status===0&&!count&&b[17]===0&&!dword(18)&&!word(58)&&b.subarray(22,36).every(x=>!x);
+    return {b,n,word,dword,id,raw,blocks,vectors,count,status,complete,ram,free,largest,standard};
+  }
+  function assembler(){
+    let batch;
+    return {
+      active:()=>!!batch,
+      reset(){batch=null},
+      accept(line){
+        const m=/^@RS04\|([0-9A-F]{4})\|([0-9A-F]{4})\|((?:[0-9A-F]{2}){0,64})\*([0-9A-F]{4})$/.exec(line);
+        requireData(m,'Malformed snapshot frame.');
+        validateCRC(line);
+        const id=m[1],seq=parseInt(m[2],16),payload=m[3];
+        if(!batch&&seq===0&&payload)batch={id,next:0,b:new Uint8Array(1088+128*16),n:0,raw:[]};
+        requireData(batch&&batch.id===id&&batch.next===seq,'Snapshot ID or block order changed.');
+        requireData(batch.n+payload.length/2<=batch.b.length,'Snapshot too large.');
+        batch.raw.push(line);batch.next++;
+        if(!payload){const done=decode(batch);batch=null;return done}
+        for(let p=0;p<payload.length;p+=2)batch.b[batch.n++]=parseInt(payload.slice(p,p+2),16);
+        return null;
+      }
+    };
+  }
+  const keyLabels={
+    0:'Divide error',1:'Single step',2:'NMI',3:'Breakpoint',4:'Overflow',5:'Print screen / BOUND',
+    6:'Invalid opcode',7:'Coprocessor unavailable',8:'IRQ0 · Timer',9:'IRQ1 · Keyboard',
+    10:'IRQ2 · Cascade on AT',11:'IRQ3 · COM2',12:'IRQ4 · COM1',13:'IRQ5',14:'IRQ6 · Floppy',15:'IRQ7 · LPT1',
+    16:'BIOS video',17:'BIOS equipment',18:'BIOS memory size',19:'BIOS disk services',20:'BIOS serial ports',
+    21:'BIOS system services',22:'BIOS keyboard',23:'BIOS parallel ports',24:'BIOS ROM BASIC',25:'BIOS bootstrap',
+    26:'BIOS time services',27:'BIOS Ctrl+Break',28:'Timer callback',29:'Video parameters',30:'Diskette parameters',
+    31:'Font table',32:'DOS termination',33:'DOS services',34:'DOS termination address',35:'DOS Ctrl+C',
+    36:'DOS critical error',37:'DOS absolute disk read',38:'DOS absolute disk write',39:'DOS resident exit',
+    40:'DOS idle',41:'DOS fast console',42:'Network services',47:'DOS multiplex',51:'Mouse services',
+    67:'Graphics font',96:'User interrupt',103:'Expanded memory',112:'IRQ8 · RTC',113:'IRQ9',114:'IRQ10',
+    115:'IRQ11',116:'IRQ12',117:'IRQ13 · Coprocessor',118:'IRQ14',119:'IRQ15'
+  };
+  function region(s,a){
+    if(a===0)return 'Null pointer';
+    if(a<0x400)return 'Vector table';
+    if(a<0x500)return 'BIOS data';
+    if(a>=0x100000)return 'HMA or A20 wrap';
+    if(a>=s.word(36)*16&&a<s.word(36)*16+s.word(38))return 'RDPBoOm';
+    if(a>=0xf0000)return 'System ROM area';
+    if(a>=0xc0000)return 'Upper memory';
+    if(a>=0xa0000)return 'Video area';
+    const item=s.blocks.find(x=>a>=(x.seg+1)*16&&a<x.next*16);
+    return item?item.name:a<s.ram?'Conventional':'Reserved area';
+  }
+  function role(s,i){
+    if(s.b[43]&&s.b[43]===i)return 'Packet driver signature';
+    return keyLabels[i]||'—';
+  }
+  function comparison(s,other){
+    const comparable=!!(other&&s.complete&&other.complete);
+    const old=new Map(other?.blocks.map(x=>[x.seg,x]));
+    const cur=new Map(s.blocks.map(x=>[x.seg,x]));
+    const rows=[];
+    for(const seg of [...new Set([...cur.keys(),...(comparable?old.keys():[])])].sort((a,b)=>a-b)){
+      const a=cur.get(seg),b=old.get(seg);
+      const changed=!!(comparable&&(!a||!b||a.owner!==b.owner||a.name!==b.name||a.size!==b.size));
+      const status=!comparable?'—':!b?'Added':!a?'Removed':changed?'Was '+b.name+' · '+h(b.owner)+' · '+bytes(b.size):'Unchanged';
+      rows.push({item:a||b,changed,status,removed:!a});
+    }
+    const ints=s.vectors.map(x=>({...x,old:other?.vectors[x.i].addr,changed:!!other&&x.addr!==other.vectors[x.i].addr}));
+    return {s,other,comparable,rows,ints};
+  }
+  function table(id,rows,empty){
+    const trs=rows.map(([diff,...list])=>{
+      const tr=el('tr');tr.dataset.diff=String(diff);
+      tr.append(...list.map(x=>el('td',x)));return tr;
+    });
+    if(!trs.length){
+      const tr=el('tr'),cell=el('td',empty);
+      cell.colSpan=5;cell.className='snap-emptyrow';tr.append(cell);trs.push(tr);
+    }
+    $(id).replaceChildren(...trs);
+  }
+  function memory({s,rows,comparable}){
+    set('ram',fmt(s.ram/1024)+' KB');set('free',s.complete?bytes(s.free):'Unavailable');
+    set('largest',s.complete?bytes(s.largest):'Unavailable');set('driver',bytes(s.word(38)));
+    const high=s.word(36)>=0xa000;
+    $('location').dataset.high=String(high);
+    set('location','RDPBOOM.SYS in '+(high?'UMB':'conventional memory')+' at '+h(s.word(36)));
+    const rounded=Math.ceil(s.word(38)/16)*16;
+    set('size-note',bytes(rounded)+' in 16-byte paragraphs, excluding DOS bookkeeping.');
+    set('limit',h(s.ram-1,5));
+    $('map').hidden=$('blocks-panel').hidden=!s.count;
+    const ranges=s.blocks.map(x=>{
+      const bar=el('span');bar.dataset.area=x.area;
+      bar.style.left=100*x.seg*16/s.ram+'%';bar.style.width=100*(x.size+16)/s.ram+'%';
+      bar.title=h(x.seg)+' · '+x.name+' · '+bytes(x.size)+' plus header';
+      return bar;
+    });
+    $('bar').replaceChildren(...ranges);
+    $('bar').setAttribute('aria-label','Conventional RAM · '+bytes(s.ram)+' · '+s.count+' reported blocks');
+    const warning=[s.standard?'The standard DOS and BIOS report includes the driver size and location. For a block breakdown under MS-DOS 6.22, run MEM /C /P on the DOS PC.':'DOS memory map unavailable.','', 'Partial memory map. Totals are unavailable.','DOS reported an invalid chain. Totals are unavailable.'][s.status];
+    $('map-note').dataset.partial=String(!s.complete&&!s.standard);
+    set('map-note',warning||'Free memory is measured during capture. DOS releases temporary RDPCON blocks when the program exits normally. Totals exclude the 16-byte block headers shown in the map.');
+    const visible=rows.filter(r=>!comparable||!$('changes').checked||r.changed);
+    set('block-count',visible.length+' rows · '+s.count+' current blocks');
+    table('blocks',visible.map(({item:x,changed,status,removed})=>[changed,h(x.seg),removed?'—':h(x.owner),removed?'—':x.name,
+      removed?'—':bytes(x.size),removed?'Removed · '+x.name+' · '+bytes(x.size):status]),s.count?'No changes in these blocks.':'No memory blocks reported.');
+  }
+  function interrupts({s,ints}){
+    const q=$('query').value.trim().toUpperCase();
+    const n=/^(?:INT\s*)?(?:0X)?([0-9A-F]{1,2})H?$/.exec(q);
+    const rows=[];
+    for(const v of ints){
+      if($('changes').checked&&!v.changed)continue;
+      const where=region(s,v.physical),name=role(s,v.i);
+      if(n?v.i!==parseInt(n[1],16):!(v.addr+' '+where+' '+name).toUpperCase().includes(q))continue;
+      rows.push([v.changed,h(v.i,2),v.addr,where,name,v.changed?v.old:v.old?'Unchanged':'—']);
+    }
+    table('ivt',rows,'No matching vectors.');set('vector-count',rows.length+' / 256');
+  }
+  function details(id,items){
+    $(id).replaceChildren(...items.map(([k,v])=>{
+      const row=el('div');row.append(el('dt',k),el('dd',v));return row;
+    }));
+  }
+  function system({s}){
+    const {word:w,dword:d,b}=s;
+    details('machine',[
+      ['CPU family',families[b[6]]],['DOS',b[4]+'.'+String(b[5]).padStart(2,'0')],
+      ['ROM model',b[7]?h(b[7],2):'Not reported'],['Equipment',h(w(10))],['Hard drives',b[16]||'Not reported'],
+      ['Video mode',h(b[12],2)],['Columns',w(14)],['Video page',b[13]],
+      ['Cursor (col, row)',b[56]+', '+b[57]],['BIOS ticks',s.standard?'Not reported':fmt(d(18))],
+      ['EMS signature',b[62]?'Detected':'Not detected'],['XMS manager',b[63]?'Detected':'Not detected']
+    ]);
+    details('ports',s.standard?[
+      ['Serial ports',(w(10)>>9)&7],['Parallel ports',(w(10)>>14)&3],
+      ['Selected COM','COM'+b[60]],['Selected LPT','LPT'+b[61]],
+      ['Serial API','INT 14h'],['Parallel API','INT 17h'],['I/O addresses','Not reported'],['IRQ mask','Not reported']
+    ]:[
+      ...Array.from({length:7},(_,i)=>{
+        const key=i<4?'COM'+(i+1):'LPT'+(i-3);
+        return [key+(i===b[60]-1||i===b[61]+3?' · selected':''),port(w(22+2*i))];
+      }),['CRTC base',port(w(58))]
+    ]);
+    details('totals',[
+      ['Driver segment',h(w(36))],['Driver location',w(36)>=0xa000?'UMB':'Conventional'],
+      ['Resident bytes',fmt(w(38))],['Packet signature',b[43]?'INT '+h(b[43],2):'Not detected'],
+      ['Serial TX bytes',fmt(d(44))],['Serial RX bytes',fmt(d(48))],['Packet TX',fmt(w(52))],['Packet RX',fmt(w(54))]
+    ]);
+    $('irq-panel').hidden=s.standard;
+    if(s.standard){set('mask','Not reported');$('irqs').replaceChildren();return}
+    set('mask','Mask '+h(b[17],2));
+    $('irqs').replaceChildren(...Array.from({length:8},(_,i)=>{
+      const row=el('div'),masked=!!(b[17]&(1<<i));row.dataset.masked=String(masked);
+      row.append(el('strong','IRQ '+i),el('span',masked?'Masked':'Unmasked'));return row;
+    }));
+  }
+  function render(){
+    const s=captures[selected];
+    $('dashboard').hidden=!s;$('empty').hidden=!!s;
+    $('save').disabled=$('clear').disabled=!s;
+    if(!s)return;
+    $('select').value=String(selected);
+    const result=comparison(s,captures[1-selected]);
+    for(const key of views){
+      $('tab-'+key).setAttribute('aria-pressed',String(view===key));$(key).hidden=key!==view;
+    }
+    $('changes').disabled=!result.other||view==='system'||view==='memory'&&!result.comparable;
+    set('diff',!result.other?'Capture or open a second snapshot to compare.':
+      'Compared with '+(selected?'newer':'older')+' #'+result.other.id+' · '+
+      result.ints.filter(x=>x.changed).length+' vectors changed · '+
+      (result.comparable?result.rows.filter(x=>x.changed).length+' block changes':'Block comparison unavailable'));
+    if(view==='memory')memory(result);
+    if(view==='vectors')interrupts(result);
+    if(view==='system')system(result);
+  }
+  function add(s,origin){
+    s.label='#'+s.id+' · '+origin+' · '+new Date().toLocaleTimeString('en-US');
+    captures.unshift(s);captures.splice(2);selected=0;
+    $('select').replaceChildren(...captures.map((c,i)=>{
+      const option=el('option',(i?'Previous ':'Latest ')+c.label);option.value=String(i);return option;
+    }));
+    render();
+    feedback('Snapshot #'+s.id+' verified \u00b7 '+s.n+' bytes \u00b7 256 vectors \u00b7 '+(s.standard?'DOS and BIOS services':s.count+' memory blocks'));
+    notice('Snapshot #'+s.id+' received. View it in Inspector.');
+  }
+  $('select').onchange=()=>{selected=+$('select').value;render()};
+  for(const key of views)$('tab-'+key).onclick=()=>{view=key;render()};
+  $('query').oninput=$('changes').onchange=render;
+  $('open').onclick=()=>$('file').click();
+  $('file').onchange=async event=>{
+    const file=event.target.files[0];event.target.value='';
+    if(!file)return;
+    const task=++epoch;
+    try{
+      requireData(file.size<=98304,'Choose a snapshot smaller than 96 KB.');
+      const raw=await file.text();
+      if(task!==epoch)return;
+      const source=assembler();let done;
+      for(const line of raw.replace(/\r?\n$/,'').split(/\r?\n/)){
+        requireData(!done,'Choose a file containing exactly one snapshot.');
+        done=source.accept(line);
+      }
+      requireData(done,'Incomplete snapshot file.');
+      add(done,'File');
+    }catch(e){if(task===epoch)feedback(e.message||'Unable to load snapshot.',true)}
+  };
+  $('save').onclick=()=>{
+    const s=captures[selected];if(!s)return;
+    download('RDPBoOm-SNAP-'+s.id+'-'+new Date().toISOString().replace(/\D/g,'').slice(0,17)+'.txt',s.raw.join('\n')+'\n');
+  };
+  $('clear').onclick=()=>{
+    epoch++;serial?.reset();captures.length=0;selected=0;
+    $('changes').checked=false;$('query').value='';$('select').replaceChildren();
+    for(const name of ['blocks','ivt','bar','machine','ports','totals','irqs'])$(name).replaceChildren();
+    for(const name of ['ram','free','largest','driver','location','size-note','limit','map-note','mask','diff','block-count','vector-count'])set(name,'');
+    render();feedback('Snapshots cleared. Waiting for DOS or a saved file.');
+  };
+  function receiver(){
+    const source=assembler();
+    let timer=null;
+    function reset(){
+      if(source.active())feedback('Partial snapshot discarded. Repeat RDPCON /SNAP on the DOS PC.',true);
+      source.reset();clearTimeout(timer);timer=null;
+    }
+    function interrupt(){
+        if(source.active()){reset();reject(Error('Snapshot interrupted. Repeat RDPCON /SNAP.'))}
+    }
+    function feed(line){
+      if(line.slice(11,15)==='0000'&&source.active())interrupt();
+      try{
+        const done=source.accept(line);
+        clearTimeout(timer);
+        if(done){timer=null;add(done,'Serial');return}
+        timer=setTimeout(interrupt,5500);
+        feedback('Receiving snapshot from DOS…');
+      }catch(e){reset();feedback(e.message,true);throw e}
+    }
+    serial={reset,interrupt,feed};return serial;
+  }
+  return Object.freeze({receiver});
+}
+
+'use strict';
+// Only a foreground DOS exchange can request the file selected in this tab.
+// Never use a wire value as a path, executable name, HTML or URL.
+function createExchange(crc16,show,done){
+  const MAX=1048576,hex=n=>n.toString(16).toUpperCase().padStart(2,'0');
+  let announced=null,update=false,selected,turn,last='',reply='',count=0,offset=0,buf=null,fin=false,locked=false;
+  function clear(){announced=null;turn='';last=reply='';count=offset=0;buf=null;fin=false;locked=false}
+  function reset(){clear();selected=null;update=false}
+  function arm(bytes){
+    if(!(bytes instanceof Uint8Array)||bytes.length>MAX)throw Error('Choose up to 1 MiB.');
+    clear();selected=bytes;
+    update=bytes.length>=8&&String.fromCharCode(...bytes.subarray(0,8))==='RBUPD120';
+    show(update?'Ready. Run RDPCON /UPDATE (alias /MAJ) on the DOS system drive. Check the DOS screen for the result.':'Ready to send. Press R on the DOS keyboard.',0,bytes.length);
+  }
+  function line(frame,write){
+    const m=/^@XF10\|([RSGDZIO])([0-9A-F]{4}):((?:[0-9A-F]{2}){0,128})\*([0-9A-F]{4})$/.exec(frame);
+    if(!m||crc16(frame.slice(0,-5))!==m[4])throw Error('Transfer CRC or format error. Waiting for the DOS retry.');
+    const [,tag,index,encoded]=m,n=parseInt(index,16),op=tag==='Z'?'G':tag;
+    let body=encoded;
+    // Optional DOS 1.2 metadata, four little-endian bytes, CRC protected.
+    // Only the local DOS console chooses the direction and starts a file.
+    if(tag==='I'||tag==='O'){
+      if(n!==0||body.length!==(tag==='O'?8:0))throw Error('Invalid length frame.');
+      if(tag==='I'&&!selected)throw Error('Select and arm a file first.');
+      let size=0,answer='@XA10|'+tag+'0000:';
+      if(tag==='O'){
+        for(let i=6;i>=0;i-=2)size=256*size+parseInt(body.slice(i,i+2),16);
+        if(size>MAX)throw Error('File exceeds 1 MiB.');
+        selected=null;
+      }else{
+        size=selected.length;
+        for(let shift=0;shift<32;shift+=8)answer+=hex((size>>>shift)&255);
+      }
+      clear();announced=tag==='O'?size:null;locked=true;
+      show(tag==='O'?'Receiving from DOS':'Sending to DOS',0,size);
+      write(answer+'*'+crc16(answer)+'\r\n');return;
+    }
+    if(tag==='Z'){
+      if(!n||!encoded.length||encoded.length%4)throw Error('Invalid graphics encoding.');
+      body='';
+      for(let i=0;i<encoded.length;i+=4){
+        const run=parseInt(encoded.slice(i,i+2),16);
+        if(!run||body.length+2*run>256)throw Error('Invalid graphics run.');
+        body+=encoded.slice(i+2,i+4).repeat(run);
+      }
+    }
+    if(op==='D'){
+      if(turn!=='R'||!fin||n!==count||body)throw Error('Unexpected completion.');
+      show(update?'Package received. Check signature and installation status on DOS.':'Saved as RDPIN.DAT on DOS.',offset,offset);reset();return;
+    }
+    if(frame===last&&reply){write(reply);return}
+    if(n===0){
+      if(op==='R'&&!selected)throw Error('Select and arm a file before pressing R on DOS.');
+      if(op!=='R')selected=null;
+      const expected=(op==='S'&&!turn)?announced:null;
+      clear();announced=expected;turn=op;locked=true;
+      if(op!=='R')buf=new Uint8Array(MAX);
+    }
+    if(op!==turn||n!==count||fin||n>8192)throw Error('Unexpected block. Restart the transfer from DOS.');
+    let answer='@XA10|'+tag+index+':';
+    if(op==='R'){
+      if(body||!selected)throw Error('Unexpected file request.');
+      const accepted=offset;
+      const part=selected.subarray(offset,offset+128);
+      for(const b of part)answer+=hex(b);
+      offset+=part.length;
+      if(!part.length){fin=true;selected=null}
+      show(fin?'Waiting for DOS to confirm the file.':'Sending to DOS',accepted,selected?.length??offset);
+    }else{
+      if(announced!==null&&(offset+body.length/2>announced||(!body&&offset!==announced)))throw Error('Unexpected DOS file length.');
+      if(offset+body.length/2>MAX)throw Error('The transfer exceeds 1 MiB.');
+      for(let i=0;i<body.length;i+=2)buf[offset++]=parseInt(body.slice(i,i+2),16);
+      if(!body){
+        done(op,buf.slice(0,offset));fin=true;buf=null;locked=false;
+        show(op==='G'?'Screen received.':'File received. Choose Save data.',offset,offset);
+      }else show(op==='G'?'Receiving a single screen':'Receiving from DOS',offset,announced||0);
+    }
+    if(!fin)count++;
+    last=frame;reply=answer+'*'+crc16(answer)+'\r\n';write(reply);
+  }
+  return {reset,arm,line,active:()=>locked||!!selected};
+}
+
+function screenPixels(bytes){
+  const mode=bytes[0],dims={4:[320,200],5:[320,200],6:[640,200],13:[320,200],14:[640,200],16:[640,350],17:[640,480],18:[640,480],19:[320,200]}[mode];
+  if(!dims)throw Error('Unknown BIOS graphics mode.');
+  const [width,height]=dims,size=width*height;
+  if(bytes.length!==(mode===19?769+size:1+size/2))throw Error('Incomplete graphics frame.');
+  const pal=[0x000000,0x0000AA,0x00AA00,0x00AAAA,0xAA0000,0xAA00AA,0xAA5500,0xAAAAAA,
+    0x555555,0x5555FF,0x55FF55,0x55FFFF,0xFF5555,0xFF55FF,0xFFFF55,0xFFFFFF];
+  if(mode===4||mode===5)pal.splice(0,4,0,0x55FFFF,mode===4?0xFF55FF:0xFF5555,0xFFFFFF);
+  if(mode===6||mode===17)pal[1]=0xFFFFFF;
+  const rgba=new Uint8ClampedArray(4*size);
+  for(let p=0;p<size;p++){
+    if(mode===19){
+      const k=1+3*bytes[769+p];
+      for(let c=0;c<3;c++)rgba[p*4+c]=Math.round(bytes[k+c]*255/63);
+    }else{
+      const b=bytes[1+(p>>1)],v=pal[p&1?b&15:b>>4];
+      rgba[p*4]=v>>16;rgba[p*4+1]=(v>>8)&255;rgba[p*4+2]=v&255;
+    }
+    rgba[p*4+3]=255;
+  }
+  return {width,height,rgba,mode};
+}
+if(typeof module!=='undefined')module.exports={createExchange,screenPixels};
+
+'use strict';
+(() => {
+  const $=id=>document.getElementById(id);
+  const set=(id,text)=>{$(id).textContent=String(text)};
+  const number=n=>Number(n).toLocaleString('en-US');
+  const net=window.RdpNet;
+  function notice(text,error=false){
+    set('notice',text);
+    $('notice').dataset.state=error?'error':'';
+  }
+  function download(name,text){
+    const blob=new Blob(['\ufeff',text.replace(/\r\n?|\n/g,'\r\n')],{type:'text/plain;charset=utf-8'});
+    const a=document.createElement('a'),url=URL.createObjectURL(blob);
+    a.download=name;a.href=url;document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+
+  const benchItems=Array.from({length:11},(_,i)=>$('bench'+(i+1)));
+  function benchProgress(){
+    $('bench-count').textContent=benchItems.filter(item=>item.checked).length+' of '+benchItems.length+' verified';
+  }
+  for(const item of benchItems)item.onchange=benchProgress;
+  benchProgress();
+  $('bench-save').onclick=()=>{
+    benchProgress();
+    const rows=benchItems.map(item=>(item.checked?'[x] ':'[ ] ')+item.value);
+    download('RDPBoOm-286.txt',['RDPBoOm8086 1.34 LAB - Physical 286 checklist',new Date().toISOString(),
+      'Manual checks - '+$('bench-count').textContent,'',...rows,'','Notes',$('bench-notes').value,''].join('\n'));
+  };
+
+  // All workspaces share one connection, including when changing tabs.
+  const panes=['network','console','hardware','inspector','setup'];
+  function selectPane(name,focus=false){
+    if(!panes.includes(name))name='network';
+    for(const pane of panes){
+      const selected=pane===name,button=$('tab-'+pane);
+      button.setAttribute('aria-selected',String(selected));
+      button.tabIndex=selected?0:-1;
+      $('pane-'+pane).hidden=!selected;
+    }
+    if(name==='console'){$('logBadge').hidden=true;set('logBadge',0)}
+    if(focus)$('tab-'+name).focus();
+  }
+  function navigate(name){
+    if(location.hash!=='#'+name)location.hash=name;
+    selectPane(name,true);
+  }
+  panes.forEach((name,i)=>{
+    const button=$('tab-'+name);
+    button.onclick=()=>navigate(name);
+    button.onkeydown=e=>{
+      const j=({ArrowLeft:i+panes.length-1,ArrowRight:i+1,Home:0,End:panes.length-1})[e.key];
+      if(Number.isInteger(j)){e.preventDefault();navigate(panes[j%panes.length])}
+    };
+  });
+  $('showGuide').onclick=()=>navigate('setup');
+  const syncPane=(focus=false)=>selectPane(location.hash==='#guide'?'setup':location.hash.slice(1),focus);
+  window.addEventListener('hashchange',()=>syncPane(true));
+  syncPane();
+
+  // Keep v0.2 boot reports separate from v0.4 diagnostic snapshots.
+  const fields='dos ram model date equip fpu video cols page disks floppy keyboard packet serial printer received source crc raw'.split(' ');
+  const rows=[...$('ports').rows];
+  const state={ok:0,bad:0,bytes:0,current:null};
+  function counts(){
+    set('valid',number(state.ok));set('rejected',number(state.bad));set('octets',number(state.bytes));
+  }
+  function crc16(body){
+    let sum=65535;
+    for(let i=0;i<body.length;i++){
+      sum^=body.charCodeAt(i);
+      for(let k=0;k<8;k++)sum=(sum&1)?(sum>>>1)^0xa001:sum>>>1;
+    }
+    return sum.toString(16).padStart(4,'0').toUpperCase();
+  }
+  function validateCRC(line){
+    if(crc16(line.slice(0,-5))!==line.slice(-4))throw Error('CRC mismatch. Resend the data from DOS.');
+  }
+  function parse(line){
+    if(line.length!==105||!/^@RB02\|[ -~]+\*[0-9A-F]{4}$/.test(line))throw Error('Invalid inventory format.');
+    validateCRC(line);
+    const f=line.slice(0,-5).split('|');
+    const hx=/^[\dA-F]{2}$/,n3=/^\d{3}$/,n5=/^\d{5}$/;
+    const shapes=[/^@RB02$/, /^\d\d\.\d\d$/,hx,/^(?:\d\d\/\d\d\/\d\d|--------)$/, /^[\dA-F]{4}$/,
+      n5,hx,n3,n5,n3,/^[0-4]$/,/^[01]$/,hx,/^[1-4]$/,/^[1-3]$/,
+      ...Array(7).fill(/^(?:[0-9A-F]{4}|----)$/),/^(?:[67][\dA-F]|80|--)$/];
+    if(f.length!==shapes.length||!shapes.every((p,i)=>p.test(f[i])))throw Error('Invalid inventory fields.');
+    const ports=f.slice(15,22);
+    if(ports.some(p=>p==='0000'||p==='FFFF'))throw Error('Invalid legacy port address.');
+    const equipment=parseInt(f[4],16),comCount=(equipment>>9)&7,lptCount=(equipment>>14)&3;
+    return {line,crc:line.slice(-4),ports,comCount,lptCount,com:+f[13],lpt:+f[14],values:{
+      dos:f[1].replace(/^0/,''),ram:+f[5]?number(f[5])+' KB':'Pending',model:f[2]==='00'?'Not reported':f[2]+'h',
+      date:['--------','00/00/00'].includes(f[3])?'Not reported':f[3]+' (MM/DD/YY)',
+      equip:f[4]+'h',fpu:f[11]==='1'?'Reported':'Not reported',video:f[6]+'h',cols:+f[8],page:+f[7],
+      disks:+f[9]||'Not reported',floppy:+f[10],keyboard:f[12]+'h',packet:f[22]==='--'?'Not detected at boot':'INT '+f[22]+'h',
+      serial:'COM'+f[13],printer:'LPT'+f[14]
+    }};
+  }
+  function inventory(line,source){
+    const report=parse(line);
+    if(pendingLAN?.mode==='once')cancelLAN('Another source supplied a newer inventory.');
+    state.current=report;state.ok++;
+    for(const [id,v] of Object.entries(report.values))set(id,v);
+    set('received',new Date().toLocaleString('en-US'));set('source',source);
+    set('crc',report.crc);set('raw',report.line);
+    set('port-count','BIOS INT 11h reports '+report.comCount+' serial and '+report.lptCount+' parallel '+(report.lptCount===1?'port.':'ports.'));
+    report.ports.forEach((p,i)=>{
+      const tr=rows[i],selected=i===report.com-1||i===3+report.lpt;
+      tr.dataset.selected=String(selected);
+      tr.cells[1].textContent=i<4?'INT 14h':'INT 17h';
+      tr.cells[2].textContent=(selected?'Selected':p==='----'?'—':'Reported')+(p==='----'?'':' ('+p+'h)');
+    });
+    $('save').disabled=false;
+    notice(report.values.ram==='Pending'?
+      'Boot inventory verified. To refresh base memory after DOS starts, type ECHO REPORT>RDPINFO on the DOS PC.':
+      'Inventory verified · '+source+' · '+report.values.ram+' · DOS '+report.values.dos+'. See Hardware for details.');
+    counts();
+  }
+  function reject(error){
+    state.bad++;counts();notice(error.message||'Incomplete frame. Resend from DOS.',true);
+  }
+  let savedData=null,fileEpoch=0;
+  const transfer=createExchange(crc16,(label,n,total)=>{
+    // A full count can precede the final DOS confirmation.
+    const finished=/^(Saved as |Package received\.|File received\.|Screen received\.)/.test(label);
+    const known=Number.isFinite(total)&&total>0;
+    const percent=finished?100:known?Math.min(99,Math.floor(100*n/total)):null;
+    const bar=$('xf-bar');
+    if(percent===null)bar.removeAttribute('value');
+    else bar.value=percent;
+    set('xf-state',label+' · '+(percent===null?'':percent+'% · ')+number(n)+(known?' / '+number(total):'')+' B');
+    if(finished)$('xf-file').value='';
+  },(op,data)=>{
+    if(op==='S'){
+      savedData=data;$('xf-save').disabled=false;
+    }else{
+      const {width,height,rgba,mode}=screenPixels(data),cv=$('xf-screen');
+      cv.width=width;cv.height=height;
+      const ctx=cv.getContext('2d'),img=ctx.createImageData(width,height);
+      img.data.set(rgba);ctx.putImageData(img,0,0);cv.hidden=false;
+      set('xf-mode',width+' × '+height+' · BIOS '+mode.toString(16).toUpperCase()+'h · '+(mode===19?'DAC palette':'Standard palette'));
+      $('xf-png').disabled=false;
+    }
+  });
+  const transferReset=()=>{
+    fileEpoch++;
+    if(transfer.active()){
+      $('xf-bar').value=0;
+      set('xf-state','Transfer stopped. Select the file again to retry.');
+    }
+    transfer.reset();$('xf-file').value='';
+  };
+  $('xf-arm').onclick=async()=>{
+    const file=$('xf-file').files?.[0];
+    if(!active||active.stop){set('xf-state','Open the serial port first.');return}
+    if(!file||file.size>1048576){set('xf-state','Select a file up to 1 MiB.');return}
+    const epoch=++fileEpoch;
+    transfer.reset();
+    try{const bytes=new Uint8Array(await file.arrayBuffer());if(epoch===fileEpoch)transfer.arm(bytes)}
+    catch(e){set('xf-state','Could not read the selected file.')}
+  };
+  $('xf-file').onchange=()=>{fileEpoch++;transfer.reset();$('xf-bar').value=0;set('xf-state','Click Arm file to allow one transfer.')};
+  $('xf-cancel').onclick=()=>{transferReset();set('xf-state','Stopped. Press Esc on DOS.');$('xf-bar').value=0};
+  function saveBinary(blob,name){
+    if(!blob)return;
+    const a=document.createElement('a'),url=URL.createObjectURL(blob);
+    a.download=name;a.href=url;document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  $('xf-save').onclick=()=>{if(savedData)saveBinary(new Blob([savedData]),'RDPOUT.DAT')};
+  $('xf-png').onclick=()=>$('xf-screen').toBlob(b=>saveBinary(b,'DOS-SCREEN.png'));
+  $('web-key-gen').onclick=()=>{
+    if(!window.crypto?.getRandomValues){set('key-status','Secure randomness unavailable.');return}
+    $('web-key').value=Array.from(window.crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
+    $('web-key').type='text';set('key-status','Copy this key after /KEY= in CONFIG.SYS. Reboot DOS to activate.');
+  };
+  $('web-key-show').onclick=()=>{const k=$('web-key');k.type=k.type==='password'?'text':'password'};
+  $('web-key').onchange=()=>{set('key-status','Stop and restart the LAN monitor to use a new key.')};
+  const rates=[9600,19200,38400,57600,115200],speed=$('serial-speed');
+  const selectedBaud=()=>Number(speed.value||9600);
+  function describeStartup(){
+    const bios=$('cfg-mode').value==='bios',rate=selectedBaud();
+    set('cfg-info',bios?'Force BIOS saves /BIOS at 9,600 baud.'+(rate===9600?'':' Choose 9,600 here after restarting DOS.'):
+      'Auto requests '+number(rate)+' baud. BIOS fallback uses 9,600 baud.');
+  }
+  $('cfg-mode').onchange=speed.onchange=describeStartup;
+  describeStartup();
+  $('cfg-save').onclick=()=>{
+    const key=$('web-key').value.trim().toUpperCase(),com=$('cfg-com').value,load=$('cfg-load').value;
+    if(!/^[A-F0-9]{32}$/.test(key)){set('key-status','Enter or generate a 32-digit key before saving.');return}
+    const mode=$('cfg-mode').value||'auto',rate=selectedBaud();
+    if(!/^COM[1-4]$/.test(com)||!/^DEVICE(?:HIGH)?$/.test(load)||!['auto','bios'].includes(mode)||!rates.includes(rate))return;
+    const serialOption=mode==='bios'?'/BIOS':'/BAUD='+rate;
+    const line=load+'=C:\\RDPBOOM.SYS /'+com+' /TX /LOG '+serialOption+' /DHCP /WEB /KEY='+key+'\r\n';
+    saveBinary(new Blob([line],{type:'text/plain'}),'RDPBOOM.CFG');
+    set('key-status','Saved one CONFIG.SYS line. The file contains your key.');
+  };
+  const inspector=createInspector({validateCRC,download,notice,reject});
+
+  // Only the user's Start action can create an Ethernet session. Live messages
+  // never enter the serial receiver or the profile responder.
+  const lanField=$('lan-ip'),lanButton=$('lan-go'),lanMode=$('lan-mode');
+  const labels={once:'Read inventory',live:'Start live',auto:'Start Auto'};
+  const hints={
+    once:'Read one boot report over Ethernet with /WEB. Use a trusted, isolated LAN.',
+    live:'Monitor Ethernet counters and driver memory over /WEB. Press Esc to stop.',
+    auto:'Retry the same LAN address and listen on an already open serial port. Press Esc to stop.'
+  };
+  const modeLAN=()=>['live','auto'].includes(lanMode.value)?lanMode.value:'once';
+  const stamp=()=>new Date().toLocaleTimeString('en-GB',{hour12:false});
+  let pendingLAN=null;
+  const events=[],stats={attempts:0,connections:0,updates:0,opens:0,serial:0};
+  function counters(){
+    const s=stats;
+    set('history-stats','LAN connections '+number(s.connections)+'/'+number(s.attempts)+' · Updates '+number(s.updates)+' · Serial opens '+number(s.opens)+' · Serial frames '+number(s.serial));
+  }
+  function record(message){
+    const li=document.createElement('li'),when=document.createElement('time'),description=document.createElement('span');
+    const now=new Date();
+    when.dateTime=now.toISOString();when.textContent=now.toLocaleTimeString('en-GB',{hour12:false});
+    description.textContent=message;li.append(when,description);
+    events.unshift({li,at:when.dateTime,message});events.splice(12);
+    $('history-list').replaceChildren(...events.map(e=>e.li));$('history').hidden=false;counters();
+  }
+
+  // Keep only measured values in this tab. Neither the socket nor its URL is
+  // stored in the graph. Raw counters are 16-bit and can wrap between samples.
+  const samples=[],plot=[],slider=$('traffic-select');
+  let selectedPoint=null;
+  function showPoint(){
+    const i=selectedPoint?plot.indexOf(selectedPoint):plot.length-1;
+    const p=plot[i];
+    if(!p)return;
+    const x=(i+.5)*600/plot.length;
+    $('traffic-cursor').setAttribute('x',String(x-4.5));
+    const rx=p.base?'—':number(p.incoming),tx=p.base?'—':number(p.outgoing);
+    const when=p.time+' · '+(p.base||number(p.interval)+' driver ticks');
+    set('traffic-rx',rx);set('traffic-tx',tx);set('traffic-when',when);
+    slider.value=String(i);
+    slider.setAttribute('aria-valuetext',when+(p.base?'':', RX '+rx+', TX '+tx+' packets'));
+    $('traffic-follow').disabled=!selectedPoint;
+  }
+  slider.oninput=()=>{
+    const point=plot[Number(slider.value)];
+    selectedPoint=point&&point!==plot.at(-1)?point:null;
+    showPoint();
+  };
+  $('traffic-follow').onclick=()=>{selectedPoint=null;showPoint()};
+  function addPoint(ip,attempt,values){
+    const [ticks,rx,tx,bytes]=values,prev=attempt.lastSample;
+    // Never subtract counters across reconnects, reboots or a clock reset.
+    const base=!prev?'New connection':ticks<=prev.ticks?'Clock boundary':'';
+    const now=new Date();
+    const p={ip,ticks,rx,tx,bytes,base,at:now.toISOString(),time:now.toLocaleTimeString('en-GB',{hour12:false}),
+      interval:base?'':ticks-prev.ticks,
+      incoming:base?'':(rx-prev.rx)&65535,outgoing:base?'':(tx-prev.tx)&65535};
+    attempt.lastSample=p;
+    samples.push(p);if(samples.length>240)samples.shift();
+    if(plot.length&&plot.at(-1).ip!==ip)plot.length=0;
+    plot.push(p);if(plot.length>60)plot.shift();
+    if(!plot.includes(selectedPoint))selectedPoint=null;
+    let peak=0,inBars='',outBars='',gaps='';
+    for(const q of plot)if(!q.base)peak=Math.max(peak,q.incoming,q.outgoing);
+    const pitch=600/plot.length,w=Math.min(14,pitch-2),scale=47/Math.max(1,peak);
+    plot.forEach((q,i)=>{
+      const center=(i+.5)*pitch;
+      if(q.base){gaps+='M'+(center-1.5)+' 40h3v20h-3Z';return}
+      const start='M'+(center-w/2)+' 50h'+w+'v',end='h-'+w+'Z';
+      if(q.incoming)inBars+=start+(-q.incoming*scale).toFixed(3)+end;
+      if(q.outgoing)outBars+=start+(q.outgoing*scale).toFixed(3)+end;
+    });
+    $('traffic-bars-in').setAttribute('d',inBars);
+    $('traffic-bars-out').setAttribute('d',outBars);
+    $('traffic-gaps').setAttribute('d',gaps);
+    set('traffic-start',plot[0].time);set('traffic-end',p.time);
+    set('traffic-scale','Peak '+number(peak)+(peak===1?' packet':' packets'));
+    set('traffic-host',ip+' · '+number(plot.length)+'/60');
+    slider.max=String(plot.length-1);slider.disabled=plot.length<2;
+    showPoint();
+    $('traffic').hidden=false;
+  }
+  function saveActivity(){
+    const now=new Date().toISOString();
+    const lines=['RDPBoOm8086 1.34 LAB - Connection activity',now,$('history-stats').textContent,'',
+      'Events (UTC, oldest first, up to 12)',...events.slice().reverse().map(e=>e.at+'\t'+e.message),'',
+      'LAN samples (UTC, oldest first, up to 240)',
+      'Each change is the difference between consecutive 16-bit counters modulo 65536.',
+      'Blank changes indicate a new connection or a reset or wrap of the driver timer.',
+      'UTC\tIP\tdriver ticks\tRX\tTX\tResident bytes\tElapsed ticks\tRX change\tTX change\tNote'];
+    for(const p of samples)lines.push([p.at,p.ip,p.ticks,p.rx,p.tx,p.bytes,p.interval,p.incoming,p.outgoing,p.base].join('\t'));
+    download('RDPBoOm-activity-'+now.replace(/\D/g,'').slice(0,14)+'.txt',lines.join('\n')+'\n');
+  }
+  $('traffic-save').onclick=$('history-save').onclick=saveActivity;
+  function feedbackLAN(message,kind='',label='Idle'){
+    set('lan-state',label);$('lan-state').dataset.tone=kind;
+    set('lan-feedback',message);$('lan-feedback').dataset.state=kind;
+  }
+  function readings(values){
+    $('live-readings').dataset.state=values?'live':'stale';
+    $('traffic-status').dataset.live=values?'yes':'no';
+    set('traffic-status',values?'Live':'Last readings');
+    ['ticks','rx','tx','resident'].forEach((key,i)=>set('live-'+key,
+      values?number(values[i])+(i===3?' B':''):'–'));
+  }
+  function readyLAN(){
+    lanField.disabled=lanMode.disabled=lanButton.disabled=typeof window.WebSocket!=='function';
+    const mode=modeLAN();
+    set('lan-go',labels[mode]);lanButton.dataset.action=mode;
+    $('live-readings').hidden=mode==='once';
+    readings(null);
+    if(lanButton.disabled)feedbackLAN('Open this file in a browser with WebSocket support.','error','Unavailable');
+    else feedbackLAN(hints[mode]);
+  }
+  function discardAttempt(session){
+    const attempt=session.attempt;
+    session.attempt=null;
+    if(!attempt)return;
+    clearTimeout(attempt.timer);
+    const socket=attempt.socket;
+    if(socket){
+      socket.onmessage=socket.onerror=socket.onclose=null;
+      if(socket.readyState<2)try{socket.close()}catch{}
+    }
+  }
+  function finishLAN(session,message,kind='',label='Stopped'){
+    if(pendingLAN!==session)return;
+    pendingLAN=null;
+    clearTimeout(session.retry);
+    discardAttempt(session);
+    readyLAN();feedbackLAN(message,kind,label);
+    record(session.ip+' · '+message);
+  }
+  function cancelLAN(reason){
+    if(pendingLAN)finishLAN(pendingLAN,reason);
+  }
+  function fallback(){
+    const session=pendingLAN;
+    if(session?.mode!=='auto'||session.attempt?.verified||!session.lost)return;
+    const listening=active&&!active.stop;
+    const serial=!serialOK?'Web Serial unavailable.':!listening?'No serial port open.':
+      session.serialAt?'Serial frame received at '+session.serialAt+'.':'Serial port open, waiting for a frame.';
+    const retry=session.attempt?'Retrying '+session.ip+'.':'Next LAN attempt in '+session.wait+' s.';
+    feedbackLAN(serial+' '+retry,'busy',listening?(session.serialAt?'Serial data':'Serial standby'):'LAN retry');
+  }
+  function serialFrame(){
+    stats.serial++;counters();
+    if(pendingLAN?.mode==='auto'&&pendingLAN.lost){
+      if(!pendingLAN.serialAt)record('Serial data received during LAN interruption.');
+      pendingLAN.serialAt=stamp();fallback();
+    }
+  }
+  function tryLAN(session){
+    if(pendingLAN!==session)return;
+    const once=session.mode==='once',ip=session.ip;
+    const attempt=session.attempt={line:null,verified:false};
+    const current=()=>pendingLAN===session&&session.attempt===attempt;
+    stats.attempts++;record(ip+' · '+(once?'Inventory request':'Live connection attempt'));
+    feedbackLAN('Waiting for a boot report from '+ip+'…','busy','Connecting');fallback();
+    function failed(reason,invalid=false){
+      if(!current())return;
+      if(invalid){state.bad++;counts()}
+      if(session.mode!=='auto'||invalid){finishLAN(session,reason,'error',invalid?'Rejected':'Offline');return}
+      discardAttempt(session);
+      readings(null);
+      session.lost=true;
+      session.wait=Math.min(30,2**Math.min(++session.failures,5));
+      record(ip+' · '+reason+' Retry in '+session.wait+' s.');
+      fallback();
+      const retry=setTimeout(()=>{
+        if(session.retry!==retry||session.attempt)return;
+        session.retry=null;tryLAN(session);
+      },session.wait*1000);
+      session.retry=retry;
+    }
+    function expectUpdate(){
+      clearTimeout(attempt.timer);
+      const timer=setTimeout(()=>{
+        if(attempt.timer===timer)failed(once?'LAN read timed out. Leave DOS at the prompt and check the packet driver.':'No live update for 12 seconds.');
+      },12000);
+      attempt.timer=timer;
+    }
+    function verified(){
+      if(attempt.verified)return;
+      attempt.verified=true;stats.connections++;session.failures=0;session.lost=false;session.serialAt='';
+      record(ip+' · '+(once?'Inventory received':'Live monitoring active'));
+    }
+    function update(data){
+      const match=typeof data==='string'&&data.length===31&&/^@LV06\|([0-9A-F]{8})\|([0-9A-F]{4})\|([0-9A-F]{4})\|([0-9A-F]{4})\r\n$/.exec(data);
+      if(!match||(!attempt.verified&&!attempt.line)||match[4]==='0000'){
+        failed('Invalid live update. Check the driver version.',true);return;
+      }
+      verified();
+      if(attempt.line){
+        inventory(attempt.line,'LAN '+ip);attempt.line=null;
+      }
+      stats.updates++;counters();
+      const values=match.slice(1).map(x=>parseInt(x,16));
+      addPoint(ip,attempt,values);
+      readings(values);
+      feedbackLAN('Last update '+stamp()+' · '+ip+' · Read only','ok',session.mode==='auto'?'Auto · LAN live':'LAN live');
+      expectUpdate();
+    }
+    const denied='Cannot reach '+ip+'. Check the LAN address, /WEB, TCP 8086 and local network permissions.';
+    try{
+      const endpoint='ws://'+ip+':8086/'+(once?'rdp':'live');
+      const socket=attempt.socket=session.key?new window.WebSocket(endpoint,'k'+session.key):new window.WebSocket(endpoint);
+      expectUpdate();
+      socket.onmessage=e=>{
+        if(!current())return;
+        const data=e.data;
+        if(!once&&(attempt.verified||(typeof data==='string'&&data.startsWith('@LV06|')))){update(data);return}
+        if(attempt.line!==null||typeof data!=='string'||data.length!==107||!data.endsWith('\r\n')){
+          failed('Expected one boot report. Check the driver version.',true);return;
+        }
+        try{parse(data.slice(0,-2),false)}
+        catch(error){failed('LAN report rejected. '+error.message,true);return}
+        attempt.line=data.slice(0,-2);
+      };
+      socket.onerror=()=>failed(denied);
+      socket.onclose=e=>{
+        if(!current())return;
+        if(!once){failed('The DOS PC closed the live connection.');return}
+        if(e.code!==1000||!e.wasClean||!attempt.line){failed('No complete LAN report. Check /WEB and the DOS connection.');return}
+        verified();
+        finishLAN(session,'Boot inventory verified from '+ip+'.','ok','Verified');
+        inventory(attempt.line,'LAN '+ip);
+        navigate('hardware');
+      };
+    }catch{failed(denied)}
+  }
+  function stopLAN(){
+    if(!pendingLAN)return;
+    cancelLAN(pendingLAN.mode==='once'?'LAN read cancelled.':
+      'Monitoring stopped.'+(active&&!active.stop?' The serial port is still open.':''));
+  }
+  lanField.oninput=()=>{
+    lanField.removeAttribute('aria-invalid');
+    if(!pendingLAN)readyLAN();
+  };
+  lanMode.onchange=()=>{if(!pendingLAN)readyLAN()};
+  $('lan-form').onsubmit=event=>{
+    event.preventDefault();
+    if(pendingLAN){stopLAN();return}
+    if(lanButton.disabled)return;
+    const ip=lanField.value.trim(),parts=ip.split('.');
+    if(parts.length!==4||parts.some(x=>!/^(?:0|[1-9]\d{0,2})$/.test(x)||+x>255)||
+       +parts[0]===0||+parts[0]===127||+parts[0]>=224){
+      lanField.setAttribute('aria-invalid','true');lanField.focus();
+      feedbackLAN('Enter the DOS PC’s unicast IPv4 address, such as 192.168.8.86.','error','Invalid IP');return;
+    }
+    lanField.removeAttribute('aria-invalid');
+    const key=$('web-key').value.trim().toUpperCase();
+    if(key&&!/^[A-F0-9]{32}$/.test(key)){feedbackLAN('Enter 32 hexadecimal digits under Setup or clear the key.','error','Check key');return}
+    lanField.disabled=lanMode.disabled=true;
+    const mode=modeLAN();
+    set('lan-go',mode==='once'?'Cancel read':'Stop · Esc');lanButton.dataset.action='cancel';
+    pendingLAN={ip,mode,key,failures:0,lost:false};
+    tryLAN(pendingLAN);
+  };
+  window.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&pendingLAN){event.preventDefault();stopLAN()}
+  });
+  readyLAN();
+  $('save').onclick=()=>{
+    const r=state.current;if(!r)return;
+    const lines=['RDPBoOm8086 1.34 LAB · Hardware inventory','Read on this computer · '+$('received').textContent,''];
+    for(const id of Object.keys(r.values))lines.push($(id).previousElementSibling.textContent+'  '+r.values[id]);
+    lines.push('',$('port-count').textContent);
+    for(const tr of rows)lines.push(Array.from(tr.cells,td=>td.textContent).join('   '));
+    lines.push('','Raw hardware report',r.line,'');
+    download('RDPBoOm-'+new Date().toISOString().replace(/[^0-9]/g,'').slice(0,14)+'.txt',lines.join('\n'));
+  };
+  $('openFile').onclick=()=>$('file').click();
+  $('file').onchange=async e=>{
+    const f=e.target.files[0];e.target.value='';if(!f)return;
+    if(f.size>65536){notice('Choose a hardware report of 64 KB or less.',true);return}
+    try{
+      // Offline data cannot reach the live request handler.
+      const lines=(await f.text()).split(/\r?\n/).filter(s=>s.startsWith('@RB02|'));
+      if(lines.length!==1)throw Error('Choose a text file containing exactly one hardware report.');
+      inventory(lines[0],'Saved report');
+    }catch(e){reject(e)}
+  };
+
+  // The local console can only read the browser's two virtual drives.
+  const docs=[];
+  let inbox=new ProjectView([], 'cp850','L'),project=new ProjectView(),mode='inbox',lastID=0;
+  const latest=()=>docs.at(-1);
+  function print(text){
+    const term=$('term');
+    term.textContent=(term.textContent+text+'\n').slice(-131072);
+    term.scrollTop=term.scrollHeight;
+  }
+  function selected(){return mode==='inbox'?inbox:project}
+  function prompt(){
+    set('prompt',selected().prompt);
+    $('useProject').setAttribute('aria-pressed',String(mode==='project'));
+    $('useInbox').setAttribute('aria-pressed',String(mode==='inbox'));
+  }
+  function refreshInbox(){
+    inbox=new ProjectView(docs,'cp'+$('charset').value,'L');
+    set('logCount',docs.length);
+    $('saveLog').disabled=$('eraseLog').disabled=docs.length===0;
+    prompt();
+  }
+  function storeLog(bytes){
+    const name='LOG'+String(++lastID).padStart(5,'0')+'.TXT';
+    docs.push(new File([bytes],name,{type:'text/plain'}));
+    if(docs.length>16)docs.shift();
+    refreshInbox();
+    print('[DOS inbox] '+name+' · '+number(bytes.length)+' bytes · CRC verified. Type LOG to read.');
+    if($('pane-console').hidden){
+      set('logBadge',Math.min(16,Number($('logBadge').textContent)+1));$('logBadge').hidden=false;
+    }
+    notice('Received '+name+' from DOS. Open Console to read it.');
+  }
+  function use(which){
+    mode=which;prompt();
+    if(mode==='project')print(project.prompt.slice(0,-1)+' · Selected folder on this computer · '+project.label);
+    else print('L:\\ · DOS inbox · '+docs.length+' of 16 items. Type LOG to view the latest.');
+    $('cmd').focus();
+  }
+  $('useInbox').onclick=()=>use('inbox');
+  $('useProject').onclick=()=>use('project');
+  $('chooseFolder').onclick=()=>$('folder').click();
+  $('folder').onchange=e=>{
+    if(!e.target.files.length)return;
+    project=new ProjectView(e.target.files);
+    e.target.value='';
+    set('projectName',project.label+' · '+number(project.count)+' file(s)');
+    $('useProject').disabled=!project.count;
+    use(project.count?'project':'inbox');
+  };
+  $('charset').onchange=()=>{
+    refreshInbox();
+    print('Inbox code page set to '+$('charset').value+'. Type LOG to read the latest item again.');
+  };
+  $('eraseLog').onclick=()=>{
+    docs.length=0;refreshInbox();$('logBadge').hidden=true;set('logBadge',0);
+    set('term','');print('DOS inbox cleared.');
+  };
+  const noLog='Inbox empty. With /TX /LOG, type DIR>RDPINFO on the DOS PC.';
+  const noReport='No hardware report. Open a saved report or type ECHO REPORT>RDPINFO on the DOS PC.';
+  const help=[
+    'LOCAL COMMANDS   ·   Read-only browser views',
+    'L:   Received text          P:   Selected project folder',
+    'DIR [pattern]               List files in this view',
+    'CD folder   PWD   TREE      Navigate a local view',
+    'TYPE file                   Read a text file',
+    'FIND "text" file            Find matching lines',
+    'ERRORS [file]               Find diagnostics (defaults to latest log)',
+    'LOG                         Read the latest DOS inbox item',
+    'EXPORT file                 Save a UTF-8 text copy',
+    'VER   MEM   PORTS           Read the last hardware report',
+    'CLS                         Clear console output',
+    '',
+    'With /TX /LOG active, type DIR>RDPINFO on the DOS PC to share a directory listing.',
+    'The inbox keeps 16 items of up to 64 KB each. The preview shows 32,768 characters.',
+    'Local project files use UTF-8. The code page selector applies to DOS text.',
+    '',
+    'ON THE DOS PC   ·   Type these at the DOS prompt',
+    'Local /WEB tests only. Stop Auto and Live and close connections first.',
+    'ECHO DEMO>RDPINFO           Text popup on the active page. Press F10 when ready.',
+    '                            Recognized graphics modes use the audio test below.',
+    'ECHO BEEP>RDPINFO           Audio only in any mode. The screen stays unchanged.',
+    '                            The test stops if the PC speaker is busy.',
+    'Audio approval              Wait about 1 second after the third beep. Press',
+    '                            and release F10. Press F10 again about 2 seconds later.',
+    'Esc declines immediately. Both tests expire after 30 seconds. No remote access.',
+    'Neither test starts automatically during a game.',
+    '',
+    'RDPCON /DEMO                Test the separate EXE popup. No remote access.',
+    'RDPCON /LAB                 Simulate session states locally for 45 seconds.',
+    'RDPCON /RAM                 Run the same test and report free DOS memory.',
+    'RDPCON /PLAY PRINCE.EXE     Launch a trusted local game after F10 approval.',
+    'RDPCON /GMON                Start sampling conventional memory before a game.',
+    'RDPCON /GEND                Stop sampling after the game and show the results.',
+    'RDPCON /MARK                Start measuring LAN service gaps before a game.',
+    'RDPCON /STAT                Stop and display the timing results.',
+    'See Setup for the simulation keys, sound cues and optional RAMTEST.BAT check.'
+  ].join('\n');
+  let running=false;
+  async function run(input){
+    const line=input.trim(),cmd=line.toUpperCase();
+    if(running||!cmd)return;
+    running=true;print(selected().prompt+' '+line);
+    try{
+      if(cmd==='CLS'){set('term','');return}
+      if(cmd==='HELP')return print(help);
+      if(cmd==='L:')return use('inbox');
+      if(cmd==='P:')return project.count?use('project'):print('Choose a folder on this computer first.');
+      if(['VER','MEM','PORTS'].includes(cmd)){
+        const r=state.current;if(!r)return print(noReport);
+        if(cmd==='VER')return print('Reported DOS version '+r.values.dos);
+        if(cmd==='MEM')return print('BIOS base memory · '+r.values.ram+(r.values.ram==='Pending'?' · Type ECHO REPORT>RDPINFO after DOS starts.':''));
+        return print($('port-count').textContent+'\n'+rows.map(tr=>Array.from(tr.cells,td=>td.textContent).join('   ')).join('\n'));
+      }
+      const fromLog=cmd==='LOG'||cmd==='ERRORS';
+      const view=fromLog?inbox:selected();
+      if(view===inbox&&!docs.length)return print(noLog);
+      const key=fromLog?(cmd==='LOG'?'TYPE ':'ERRORS ')+latest().name:line;
+      const result=await view.command(key);
+      if(result?.download)download(result.download.name,result.download.text);
+      print(result?.text||'Unknown local command. Type HELP.');
+    }catch{print('Unable to read that item.')}
+    finally{running=false;prompt()}
+  }
+  $('saveLog').onclick=async()=>{
+    if(!latest())return;
+    const result=await inbox.command('EXPORT '+latest().name);
+    if(result.download)download(result.download.name,result.download.text);
+    else print(result.text);
+  };
+  $('command').onsubmit=e=>{
+    e.preventDefault();
+    if(running)return;
+    const line=$('cmd').value;$('cmd').value='';
+    return run(line);
+  };
+  for(const button of document.querySelectorAll('[data-command]')){
+    button.onclick=()=>run(button.dataset.command);
+  }
+  prompt();
+  print('L:\\ · DOS inbox\n\nType LOG to read the latest text received from DOS.\nType HELP for local commands or choose a project folder.');
+
+  // RDPCON is an independent live report. Saved files cannot start timers.
+  function runtimeReports(){
+    let timer=null;
+    const modes={
+      S:'Windows 3.1 · Standard',E:'Windows 3.1 · 386 Enhanced',U:'Windows 3.1 · Mode unknown',
+      X:'Win16 app closed',D:'DOS prompt',P:'DOS · DPMI host detected',
+      V:'DOS under Windows · 386 Enhanced',T:'DOS under Windows · Standard'
+    };
+    const time=()=>new Date().toLocaleTimeString('en-GB');
+    function reset(){
+      clearTimeout(timer);timer=null;
+      set('run-mode','No signal yet');$('run-mode').dataset.state='off';
+      set('run-time','');set('run-note','Run RDPCON at the DOS prompt to check EMS, XMS and UMBs.');
+      $('managers').hidden=true;$('managers').open=false;
+      for(const id of ['time','ems','xms','umb'])set('man-'+id,'');
+    }
+    function mode(line){
+      const m=/^@RM04\|([0-9A-F]{4})\|([SEUXDPVT])\*[0-9A-F]{4}$/.exec(line);
+      if(!m)throw Error('Invalid environment report.');
+      const [,id,key]=m,watch='SEU'.includes(key);
+      clearTimeout(timer);timer=null;
+      set('run-mode',modes[key]);$('run-mode').dataset.state=watch?'recent':'once';
+      set('run-time',time()+' · #'+id);
+      set('run-note',watch?'Win16 heartbeat received.':key==='X'?'Run RDPCON.EXE at the DOS prompt to check again.':'Point-in-time reading from DOS.');
+      if(watch)timer=setTimeout(()=>{
+        timer=null;
+        set('run-mode','Signal overdue');$('run-mode').dataset.state='stale';
+        set('run-note','Last report from '+modes[key]+'. Check the serial link and RDPCON window.');
+      },35000);
+    }
+    function memoryServices(line){
+      const m=/^@RE04\|(\d{2})\|([0-9A-F]{4})\|([0-9A-F]{4})\|(\d{4})\|([0-9A-F]{4})\|([0-9A-F]{4})\|(00|01|FF)\*[0-9A-F]{4}$/.exec(line);
+      if(!m)throw Error('Invalid DOS memory report.');
+      const [,ems,t,f,xms,y,z,umb]=m;
+      const [total,free,xFree,largest]=[t,f,y,z].map(v=>parseInt(v,16));
+      if((ems!=='00'&&free>total)||(xms!=='0000'&&largest>xFree))throw Error('Inconsistent memory totals.');
+      const unavailable='Size unavailable or exhausted';
+      const e=ems[0]+'.'+ems[1],x=Number(xms.slice(0,2))+'.'+xms.slice(2);
+      set('man-ems',ems==='00'?'Not reported':e+' · '+(total?number(free*16)+' KB free of '+number(total*16)+' KB':unavailable));
+      set('man-xms',xms==='0000'?'Not reported':x+' · '+(xFree?number(xFree)+' KB free · '+number(largest)+' KB largest block':unavailable));
+      set('man-umb',umb==='FF'?'Unknown':umb==='01'?'Linked':'Not linked');
+      set('man-time','DOS report · '+time());$('managers').hidden=false;
+    }
+    function feed(line){
+      validateCRC(line);
+      if(line.startsWith('@RM04|'))mode(line);
+      else memoryServices(line);
+    }
+    reset();
+    return {reset,feed};
+  }
+
+  // Each local DOS write uses zero-based blocks, then one empty end block.
+  // Discard the entire partial item on loss or corruption, never join writes.
+  function receiver(session){
+    let buf='',frameTimer=null,logTimer=null,log=null;
+    const reports=runtimeReports();
+    function clearLine(){buf='';clearTimeout(frameTimer);frameTimer=null}
+    function clearLog(){log=null;clearTimeout(logTimer);logTimer=null}
+    const snap=inspector.receiver();
+    function reset(){clearLine();clearLog();snap.reset();reports.reset();transferReset()}
+    function rejectPartial(){
+      clearLine();clearLog();snap.reset();reject(Error('Serial data interrupted. Resend the item from DOS.'));
+    }
+    function logFrame(line){
+      const match=/^@RL03\|([0-9A-F]{4})\|((?:[0-9A-F]{2}){0,64})\*([0-9A-F]{4})$/.exec(line);
+      if(!match)throw Error('Invalid DOS text frame.');
+      validateCRC(line);
+      const seq=parseInt(match[1],16),payload=match[2];
+      if(seq===0 && payload){
+        if(log){clearLog();reject(Error('Incomplete DOS text discarded.'))}
+        log={bytes:new Uint8Array(65536),length:0,next:0};
+      }
+      if(!log||seq!==log.next)throw Error('Missing or duplicate DOS text block. Resend the item.');
+      if(!payload){
+        const bytes=log.bytes.slice(0,log.length);
+        clearLog();storeLog(bytes);return;
+      }
+      if(seq>=1024||log.length!==seq*64)throw Error('Invalid DOS text block length.');
+      for(let i=0;i<payload.length;i+=2)log.bytes[log.length++]=parseInt(payload.slice(i,i+2),16);
+      log.next++;
+      clearTimeout(logTimer);logTimer=setTimeout(rejectPartial,5000);
+    }
+    function live(line){
+      if(line.startsWith('@RM04|')||line.startsWith('@RE04|')){
+        try{reports.feed(line);serialFrame()}catch(e){reject(e)}
+        return;
+      }
+      try{
+        if(!line.startsWith('@RS04|'))snap.interrupt();
+        if(line.startsWith('@RL03|')){logFrame(line);serialFrame();return}
+        if(log){clearLog();reject(Error('Partial DOS text discarded.'))}
+        if(line.startsWith('@RS04|')){snap.feed(line);serialFrame();return}
+        if(line.startsWith('@RB02|')){inventory(line,'Serial port');serialFrame();return}
+        if(line.startsWith('@XF10|')){
+          try{transfer.line(line,text=>session.send(text).catch(()=>set('xf-state','Serial write failed. Waiting for retry.')));serialFrame()}
+          catch(error){set('xf-state',error.message);reject(error)}
+          return;
+        }
+        if(!net.line(line,session.send))throw Error('Unknown serial frame.');
+        serialFrame();
+      }catch(e){clearLog();snap.reset();reject(e)}
+    }
+    return {
+      reset,
+      feed(chunk){
+        state.bytes+=chunk.length;
+        for(const b of chunk){
+          if(b===64){
+            if(buf)rejectPartial();
+            buf='@';frameTimer=setTimeout(rejectPartial,3000);continue;
+          }
+          if(!buf)continue;
+          if(b===10){
+            const line=buf.endsWith('\r')?buf.slice(0,-1):buf;
+            clearLine();live(line);continue;
+          }
+          if(buf.endsWith('\r')||(b!==13&&(b<32||b>126||buf.length>=512))){
+            rejectPartial();continue;
+          }
+          buf+=String.fromCharCode(b);
+        }
+        counts();
+      }
+    };
+  }
+  const serialOK=window.isSecureContext&&!!navigator.serial;
+  function status(kind,label){$('status').dataset.state=kind;set('status',label)}
+  let active=null,waiting=false;
+  function ready(){
+    set('connect','Open serial port');speed.disabled=false;$('connect').disabled=!serialOK;waiting=false;
+  }
+  function setSender(session){
+    // A reply belongs to exactly this live port and generation. Old closures
+    // cannot write after a reset, disconnect or new user-selected connection.
+    const send=async text=>{
+      if(active!==session||session.stop||session.send!==send)throw Error('Serial session expired.');
+      if(typeof text!=='string'||!text||text.length>514||/[^\r\n\x20-\x7e]/.test(text))
+        throw Error('Invalid serial reply.');
+      if(!session.port.writable)throw Error('No serial output stream.');
+      if(session.writer)throw Error('Serial port busy.');
+      const writer=session.writer=session.port.writable.getWriter();
+      try{await writer.write(new TextEncoder().encode(text))}
+      finally{session.writer=null;writer.releaseLock()}
+    };
+    session.send=send;
+  }
+  function stop(session){
+    if(session.stop)return;
+    session.stop=true;
+    if(pendingLAN)pendingLAN.serialAt='';
+    fallback();
+    session.rx.reset();
+    net.connected(false);
+    session.writer?.abort().catch(()=>{});
+    session.reader?.cancel().catch(()=>{});
+  }
+  async function pump(session){
+    let error=null;
+    try{
+      if(!session.port.readable)throw Error('No serial input stream.');
+      session.reader=session.port.readable.getReader();
+      while(!session.stop){
+        const {value,done}=await session.reader.read();
+        if(done)break;
+        if(value&&!session.stop)session.rx.feed(value);
+      }
+    }catch(e){error=e}
+    finally{
+      const expected=session.stop;
+      stop(session);
+      try{session.reader?.releaseLock()}catch{}
+      if(session.writer)try{await session.writer.closed}catch{}
+      try{await session.port.close()}catch(e){error=error||e}
+      if(active===session){
+        active=null;ready();
+        record(expected&&!error?'Serial port closed.':'Serial link interrupted.');
+        if(expected&&!error){
+          status('off','Port closed');notice('Serial port closed. Saved views remain available in this tab.');
+        }else{
+          status('error','Link interrupted');notice('Check the cable and open the serial port again.',true);
+        }
+      }
+    }
+  }
+  async function toggle(){
+    if(waiting||!serialOK)return;
+    waiting=true;speed.disabled=$('connect').disabled=true;
+    if(active){
+      const session=active;
+      set('connect','Closing…');stop(session);await session.task;return;
+    }
+    let port;
+    const baudRate=selectedBaud();
+    if(!rates.includes(baudRate)){ready();notice('Choose a supported serial speed.',true);return}
+    try{
+      port=await navigator.serial.requestPort();
+      await port.open({baudRate,dataBits:8,stopBits:1,parity:'none',flowControl:'none',bufferSize:4096});
+    }catch(e){
+      ready();
+      if(e.name==='NotFoundError'){status('off','Port closed');notice('Port selection cancelled.')}
+      else{status('error','Open failed');notice('Check browser permissions and close other apps using this serial port.',true)}
+      return;
+    }
+    let controlLines=false;
+    if(typeof port.setSignals==='function'){
+      try{await port.setSignals({dataTerminalReady:true,requestToSend:true});controlLines=true}
+      catch{ /* Some serial adapters do not expose modem control. */ }
+    }
+    const session=active={port,stop:false,writer:null,reader:null};
+    stats.opens++;record('Serial port opened at '+number(baudRate)+' baud.');fallback();
+    setSender(session);session.rx=receiver(session);
+    net.connected(true);
+    status('on','Port open');set('connect','Close serial port');$('connect').disabled=false;
+    const hint=baudRate===9600?'Start the DOS PC or type ECHO REPORT>RDPINFO at its prompt.':
+      'If DOS reports BIOS fallback, close this port, select 9,600 baud and reopen it.';
+    notice((controlLines?'':'DTR and RTS could not be confirmed. Check the null-modem cable. ')+hint,!controlLines);
+    waiting=false;session.task=pump(session);
+  }
+  $('connect').onclick=toggle;
+  $('clear').onclick=()=>{
+    cancelLAN('Monitor cleared.');readyLAN();
+    events.length=0;$('history-list').replaceChildren();$('history').hidden=true;
+    samples.length=plot.length=0;selectedPoint=null;
+    $('traffic').hidden=true;slider.disabled=true;slider.max=slider.value='0';
+    $('traffic-follow').disabled=true;
+    for(const id of ['traffic-gaps','traffic-bars-in','traffic-bars-out'])$(id).setAttribute('d','');
+    for(const id of ['host','start','end','scale','rx','tx','when'])set('traffic-'+id,'');
+    slider.removeAttribute('aria-valuetext');
+    for(const key of Object.keys(stats))stats[key]=0;
+    counters();
+    if(active&&!active.stop){
+      active.rx.reset();net.connected(false);setSender(active);net.connected(true);
+    }else net.connected(false);
+    state.ok=state.bad=state.bytes=0;state.current=null;
+    fields.forEach(id=>set(id,'—'));counts();
+    set('port-count','The BIOS equipment list reports the number of serial and parallel ports.');
+    for(const tr of rows){tr.dataset.selected='false';tr.cells[1].textContent=tr.cells[2].textContent='—'}
+    $('save').disabled=true;notice('Report, connection history and counters cleared. The DOS inbox is unchanged.');
+  };
+  window.addEventListener('pagehide',()=>{cancelLAN('Monitoring stopped.');if(active)stop(active)});
+  net.connected(false);
+  if(!serialOK){
+    $('connect').disabled=true;status('off','Web Serial unavailable');
+    notice('Open this file in desktop Chrome or Edge to use a serial port. Saved reports and local files remain available.');
+  }
+})();
+
+
+</script>
+</body>
+</html>
