@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src ws:; script-src 'sha256-%%SHA256%%'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>RDPBoOm8086 · DOS console</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+:root{color-scheme:dark;--mint:#85e0bc;--amber:#ffc47c;--ink:#f0f4f7;--muted:#a0b4c2;--line:#2c414e;--panel:#15232d;--font:Consolas,'Liberation Mono','Courier New',monospace}
+body{margin:0;background:#0b141b;color:var(--ink);font:15px/1.46 'Segoe UI',system-ui,sans-serif}
+main{width:min(1320px,100%);margin:auto;padding:0 clamp(14px,3vw,40px) 24px}
+header,.brand,.row,.lamps,.bar,.stat,footer,.buttons,.keytop,.line,.lamp{display:flex;align-items:center}
+header,.row,.bar,footer,.keytop{justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:20px 0;border-bottom:1px solid var(--line)}
+.brand{gap:12px;font:700 19px var(--font)}.brand b{color:var(--mint)}.brand svg{width:35px;height:35px}
+.rev,.eyebrow,.lamp,footer,#state,.mode,#target{font:600 12px/1.4 var(--font);letter-spacing:.06em;text-transform:uppercase}
+.rev,.eyebrow,footer,.mode{color:var(--muted)}.rev{font-size:11px;border:1px solid var(--line);padding:4px 8px;border-radius:5px}
+h1,h2,p{margin:0}h1{font-size:clamp(25px,2.7vw,34px);letter-spacing:-.04em}h2{font-size:18px;letter-spacing:-.015em}
+.intro{padding:16px 0}.mode{display:inline-flex;align-items:center;gap:7px}.mode svg{width:16px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 314px;gap:18px;align-items:start}
+section,aside,.keyboard{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+section{overflow:hidden}.bar{padding:13px 17px}
+#target{font-size:13px;color:#dce7ee;letter-spacing:.015em}
+#state{color:var(--muted);display:inline-flex;gap:8px;align-items:center}
+#state:before,.lamp:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor}
+#state.green{color:var(--mint)}#state.amber,.amber{color:var(--amber)}
+.glass{background:black;container-type:inline-size;overflow:auto}
+#waiting{background:radial-gradient(#203037 1px,transparent 1px) 0 0/17px 17px,#080f14;min-height:225px;aspect-ratio:1.62;display:grid;place-content:center;justify-items:center;text-align:center;padding:16px}
+#waiting svg{width:76px;background:#080f14;color:#7397a1;padding:8px}#empty{background:#080f14;color:#bed1da;padding:6px 12px}
+#screen{font:15px/1.28 var(--font);font-size:min(calc(159cqw / var(--cols)),calc(60vh / var(--rows)));font-variant-ligatures:none;width:calc(var(--cols)*1ch);margin:auto;min-height:calc(var(--rows)*1.28em)}
+.stat{flex-wrap:wrap;gap:11px 22px;font:13px var(--font);padding:14px 17px;color:var(--muted)}.stat b{color:var(--ink);font-weight:500}
+#note{min-height:2.9em;background:#101c25;padding:12px 17px;border-top:1px solid var(--line);color:#c3d4df;font-size:14px}
+aside{padding:18px}form{display:grid;gap:12px;margin-top:16px}label{display:grid;gap:5px;font-size:14px;font-weight:500}
+input,button{border:1px solid #395362;border-radius:7px;min-width:0;padding:10px 12px;color:inherit;font:inherit}
+input{font:15px var(--font);background:#0b151c;width:100%}input:disabled{color:var(--muted)}
+button{font-weight:600;font-size:14px;cursor:pointer;background:#233745;touch-action:manipulation}
+button:disabled{cursor:default;color:#8ea1ad}
+button:enabled:hover{filter:brightness(1.13)}button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+#connect,#type:enabled{background:var(--mint);border-color:var(--mint);color:#0a2b22}
+#stop,#type[aria-pressed=true]{background:#ffd6ba;color:#431d08;border-color:transparent}
+#type[aria-pressed=true]{outline:2px solid var(--amber);outline-offset:3px}
+aside p,.hint{color:#b1c2ce;font-size:13px}.security{border-top:1px solid var(--line);padding-top:13px;margin:17px 0 10px}.security strong{color:var(--amber)}
+kbd,code{font:13px var(--font);color:#d7e6ec}kbd{border:1px solid #475c67;background:#243542;border-radius:4px;padding:1px 4px}
+.keyboard{margin-top:17px;padding:16px 18px 13px}
+.keytop{gap:14px}.lamps{gap:18px}.lamp{gap:7px;font-size:12px;color:#b4c4cc}.lamp:before{background:#536572;box-shadow:0 0 0 2px #111c21}
+.lamp.lit{color:var(--mint)}.lamp.lit:before{background:var(--mint);box-shadow:0 0 7px #80efb667}
+.buttons{gap:9px;flex-wrap:wrap}.buttons button{padding:8px 14px}.keyboard p{padding:11px 0;font-size:14px}
+#feedback{color:#c1d5e1}#feedback.amber{color:var(--amber)}
+.scrollbox{overflow-x:auto;padding:4px 3px 8px}#board{min-width:886px;display:grid;grid-template-columns:15fr 3fr 4fr;gap:16px}
+.bank{display:grid;grid-template-rows:repeat(6,clamp(33px,3vw,41px));gap:7px;min-width:0}.line{gap:5px;align-items:stretch}.line:first-child{padding-bottom:3px}
+.key{position:relative;display:flex;flex:1;align-items:center;justify-content:center;padding:0 1px;border-radius:5px;min-width:0;font:600 clamp(12px,1.02vw,16px) var(--font);color:#edf4f9;background:#334958;border:1px solid #455f70;box-shadow:0 3px 0 #071117,inset 0 -2px 0 #253b49;user-select:none}
+.key.gray,.key.wide,.line:first-child .key{font-size:clamp(11px,.95vw,14px)}
+.key.gray{background:#253846}.key.modifier{color:var(--mint)}
+.key.orange{color:#ffe0bf;background:#6f3d24;border-color:#8e5e3e;box-shadow:0 3px 0 #21120c}
+.key.lit,.key.pressed,.key:active:enabled{color:#0d271e;background:var(--mint);box-shadow:none;transform:translateY(2px);border-color:#82dabc}
+.key.spacer{border:0;background:none;box-shadow:none;pointer-events:none}
+.key:disabled{opacity:.65}.key.arrow{font-size:17px}.key:focus-visible{outline-offset:0;z-index:2}
+.keyboard .hint{padding:9px 0 0;font-size:13px}footer{font-size:11px;margin-top:19px;padding-top:15px;border-top:1px solid var(--line)}
+@media(max-width:930px){.grid{grid-template-columns:1fr}aside{grid-row:1;padding:14px}aside form{grid-template-columns:1fr 1.2fr 1fr 1fr;align-items:end;gap:8px;margin-top:8px}aside p{display:inline}.security{display:block;margin:10px 0 4px;padding-top:9px}aside button{padding:10px 5px}aside h2{font-size:16px}.keyboard{padding:13px}.keytop h2{font-size:16px}header{padding:14px 0}.intro{padding:13px 0}}
+@media(max-width:680px){aside form{grid-template-columns:1fr 1fr}.brand{font-size:16px;gap:8px}.brand svg{width:29px;height:29px}.rev{font-size:10px}.mode{font-size:11px}.bar,.stat{padding:11px;gap:9px 13px}.stat,#target,#state{font-size:12px}.lamps{gap:12px}.buttons{width:100%}.buttons button{flex:1;padding:9px 5px}.stat span:last-child{display:none}#screen{font-size:calc(159cqw / var(--cols))}}
+/* A shared or sample screen leaves room for all six keyboard rows.
+   Keep the network warning, local stop and the typing controls visible. */
+main:has(#screen:not([hidden])) aside label,
+main:has(#screen:not([hidden])) aside p:not(.security){display:none}
+@media(min-width:931px){
+ main:has(#screen:not([hidden])){
+   display:grid;grid-template-columns:minmax(0,1fr) 306px;column-gap:16px;row-gap:10px;
+   grid-template-rows:auto auto auto auto auto 1fr auto auto;
+   grid-template-areas:"top top" "display network" "display mouse" "display controls" "display feedback" "display help" "board board" "bottom bottom"
+ }
+ main:has(#screen:not([hidden])) header{grid-area:top;padding:7px 0}
+ main:has(#screen:not([hidden])) .brand svg{height:29px;width:29px}
+ main:has(#screen:not([hidden])) .intro{display:none}
+ main:has(#screen:not([hidden])) :is(.grid,.keyboard){display:contents}
+ main:has(#screen:not([hidden])) section{grid-area:display;align-self:center}
+ main:has(#screen:not([hidden])) .bar,main:has(#screen:not([hidden])) .stat{padding:8px 13px}
+ main:has(#screen:not([hidden])) #note{padding:8px 13px;min-height:0}
+ main:has(#screen:not([hidden])) aside{grid-area:network;padding:13px}
+ main:has(#screen:not([hidden])) aside h2{display:none}
+ main:has(#screen:not([hidden])) form{margin:0}
+ main:has(#screen:not([hidden])) .security{margin:9px 0 0;padding-top:9px}
+ main:has(#screen:not([hidden])) .keytop{grid-area:controls;justify-content:center;padding:16px 9px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+ main:has(#screen:not([hidden])) .keytop h2{display:none}
+ main:has(#screen:not([hidden])) .buttons{gap:7px;justify-content:center}
+ main:has(#screen:not([hidden])) .buttons button{padding:8px 10px}
+ main:has(#screen:not([hidden])) #feedback{grid-area:feedback;padding:0 10px}
+ main:has(#screen:not([hidden])) .hint{grid-area:help;padding:0 10px}
+ main:has(#screen:not([hidden])) .scrollbox{grid-area:board;padding:9px 11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+ main:has(#screen:not([hidden])) .bank{grid-template-rows:repeat(6,clamp(28px,3.75vh,41px))}
+ main:has(#screen:not([hidden])) footer{grid-area:bottom;margin:0;padding-top:10px}
+ #screen{font-size:min(calc(159cqw / var(--cols)),max(11px,calc((77.5vh - 221px) / var(--rows) / 1.14)));line-height:1.14;min-height:calc(var(--rows)*1.14em)}
+}
+@media(max-width:930px){
+ main:has(#screen:not([hidden])) form{display:block;width:100%}
+ main:has(#screen:not([hidden])) #stop{width:100%}
+ main:has(#screen:not([hidden])) .intro,main:has(#screen:not([hidden])) aside h2{display:none}
+ main:has(#screen:not([hidden])) aside{margin-top:10px}
+}
+/* Draw the last confirmed pointer above the cells, outside the RT decoder. */
+#screen{position:relative}
+#screen.tracking::after{content:'';position:absolute;left:var(--mx);top:var(--my);width:1ch;height:calc(100% / var(--rows));pointer-events:none;box-shadow:inset 0 0 0 2px #ffd051,0 0 0 1px black,inset 0 0 0 3px #302820;background:#ffd0512a;border-radius:1px}
+#screen.aiming{cursor:crosshair;user-select:none;outline:2px dashed var(--amber);outline-offset:-2px}
+#mousePanel{min-width:0;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:11px 13px;color:#c3d4df;font-size:13px}
+#mousePanel strong{color:var(--ink);font-size:14px}
+#position,#dimensions,.lights{font:600 13px var(--font)}
+#position{color:var(--amber)}#moveNote{line-height:1.35}
+.mouseActions{margin:5px 0;color:var(--muted)}.lights,.ranges{display:flex;align-items:center;gap:5px}
+.lights span{border-radius:5px;min-width:26px;line-height:26px;text-align:center;color:#a9bbc9;background:#0d1a23;border:1px solid #31485a}
+.lights .lit{background:var(--mint);color:#112421}
+.controls{display:flex;gap:8px;margin:7px 0}
+.controls button{flex:1;padding:6px 3px}
+#clickSet button,#sendDrag{background:#533d20;color:#ffe2a6;border-color:#946632}
+#moveNote.ok{color:var(--mint)}
+#screen.clickReady::after{background:#ffd05165;box-shadow:inset 0 0 0 2px #ffe090,0 0 0 2px #130e08,0 0 0 3px #ffe090}
+.controls.commands{gap:6px}.commands button{font-size:13px;padding:7px 1px;line-height:1.25}
+#screen.destination::before{content:'';position:absolute;pointer-events:none;left:var(--dx);top:var(--dy);width:1ch;height:calc(100% / var(--rows));box-shadow:inset 0 0 0 2px #85e0bc,0 0 0 1px black,0 0 0 3px #85e0bc;background:#85e0bc55}
+.key{-webkit-touch-callout:none}
+.controls [aria-pressed=true]{background:var(--amber);color:#1e1a0e;border-color:transparent}
+summary{cursor:pointer;color:var(--muted);width:fit-content}
+summary:hover{color:var(--mint)}
+#range{margin-top:4px}#dimensions{margin-left:4px}
+.ranges{margin:7px 0;align-items:end;gap:8px}
+.ranges label{font-size:13px;min-width:0}
+.ranges input,.ranges button{padding:7px 6px;font-size:14px}
+.hint summary{font-weight:600}.hint summary+p{font-size:13px}
+@media(min-width:931px){
+ main:has(#screen:not([hidden])) #mousePanel{grid-area:mouse}
+ main:has(#screen:not([hidden])) .keytop{padding:11px 9px;gap:10px}
+ main:has(#screen:not([hidden])) .hint{line-height:1.4}
+ main:has(#screen:not([hidden])) .hint p{padding:7px 0}
+}
+@media(max-width:930px){#mousePanel{margin-top:12px}.hint summary{margin-top:6px}}
+</style>
+</head>
+<body><main>
+<header>
+  <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="8" fill="#85e0bc"/><path d="M8 10l7 7-7 7m10 0h10" fill="none" stroke="#102a25" stroke-width="3"/></svg><span>RDPBoOm<b>8086</b></span></div>
+  <span class="rev">Full 1.70 &nbsp; / &nbsp; Lab</span>
+</header>
+<div class="row intro"><h1>DOS console</h1><span class="mode"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="3" width="16" height="12" rx="2"/><path d="M6 18h8M10 15v3"/></svg>Text display + keyboard + mouse</span></div>
+<div class="grid">
+<section aria-label="Active DOS text screen">
+  <div class="bar"><span id="target">DOS display</span><span id="state" role="status"></span></div>
+  <div class="glass">
+    <div id="waiting"><svg viewBox="0 0 64 52" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="58" height="38" rx="4"/><path d="m13 14 8 8-8 8m14 0h12M32 41v7m-14 1h28"/></svg><div id="empty">No screen shared</div></div>
+    <div id="screen" tabindex="-1" hidden></div>
+  </div>
+  <div class="stat"><span>Grid <b id="size">—</b></span><span>Page <b id="page">—</b></span><span>Updated rows <b id="rows">—</b></span><span>Frames <b id="frames">0</b></span><span>Last message <b id="last">—</b></span></div>
+  <div id="note" role="status"></div>
+</section>
+<aside><h2>Local network</h2>
+  <form id="form" autocomplete="off">
+    <label for="host">DOS PC address<input id="host" type="text" value="192.168.1.223" inputmode="decimal" maxlength="15" spellcheck="false" required></label>
+    <label for="secret">Driver key<input id="secret" type="password" autocomplete="off" placeholder="32 hex digits" maxlength="32" spellcheck="false" required></label>
+    <button id="connect" type="submit">Request access</button><button id="stop" type="button" hidden>Disconnect</button>
+    <button id="sample" type="button">Try offline sample</button>
+  </form>
+  <p class="security"><strong>Trusted, isolated LAN only.</strong> The key, screen, keystrokes and mouse data travel unencrypted.</p>
+  <p>On the DOS PC, <strong>LAN TEXT</strong> requests screen sharing, typing, movement, clicks and left drags. Wait for <b>Allow once</b> and press <kbd>F10</kbd> to approve. Press <kbd>Esc</kbd> to decline.</p>
+</aside>
+</div>
+<div id="mousePanel" hidden>
+  <div class="row"><strong id="driver">Mouse</strong><output id="position">—</output></div>
+  <div class="row mouseActions">
+    <span>Local buttons</span>
+    <div class="lights" aria-label="DOS mouse buttons">
+      <span id="leftBtn" title="Left">L</span><span id="midBtn" title="Middle">M</span><span id="rightBtn" title="Right">R</span>
+    </div>
+  </div>
+  <div class="controls commands">
+    <button type="button" id="move" aria-pressed="false" disabled>Move pointer</button>
+    <button type="button" id="armClick" aria-pressed="false" aria-controls="clickSet" disabled>Arm one click</button>
+    <button type="button" id="drag" aria-pressed="false" aria-controls="dragSet" disabled>Drag to cell</button>
+  </div>
+  <div id="clickSet" class="controls" role="group" aria-label="Send one click at the highlighted pointer" hidden>
+    <button type="button" id="sendLeft" disabled>Left</button>
+    <button type="button" id="sendMiddle" disabled>Middle</button>
+    <button type="button" id="sendRight" disabled>Right</button>
+  </div>
+  <div id="dragSet" class="controls" hidden>
+    <button type="button" id="sendDrag" disabled>Confirm left drag</button>
+  </div>
+  <p id="moveNote" role="status">Choose an action at the yellow pointer.</p>
+  <details id="range">
+    <summary>Driver range <span id="dimensions"></span></summary>
+    <div class="ranges">
+      <label>Width<input id="spanX" type="number" min="40" max="32768" inputmode="numeric"></label>
+      <label>Height<input id="spanY" type="number" min="25" max="32768" inputmode="numeric"></label>
+      <button type="button" id="defaultRange">Reset</button>
+    </div>
+    <p>Enter the number of driver units on each axis. This changes the local mapping only.</p>
+  </details>
+</div>
+<div class="keyboard">
+  <div class="keytop">
+    <h2>Keyboard</h2>
+    <div class="lamps" aria-label="DOS lock flags"><span id="num" class="lamp">Num</span><span id="caps" class="lamp">Caps</span><span id="scroll" class="lamp">Scroll</span></div>
+    <div class="buttons"><button id="release" disabled>Release all</button><button id="type" aria-pressed="false" disabled>Use my keyboard</button></div>
+  </div>
+  <p id="feedback" role="status"></p>
+  <div class="scrollbox"><div id="board" aria-label="On-screen US keyboard"></div></div>
+  <details class="hint"><summary>Keys, clicks and drags</summary><p>For one click, arm the yellow pointer and choose a button. To drag, choose <b>Drag to cell</b>, select a destination, then confirm. Check the result on the DOS display. Mouse buttons require a program that polls INT 33h function 3.</p><p>Hold an on-screen key to repeat it. Tap a modifier to latch it and tap again to release it. <kbd>Esc</kbd> or <kbd>Tab</kbd> exits physical typing. Use the on-screen keys for DOS Esc and Tab. Reset, Break and Pause are blocked.</p></details>
+</div>
+<footer><span>US 101 &nbsp; / &nbsp; BIOS keys</span><span>On the DOS PC, hold Ctrl and both Shift keys to stop sharing</span></footer>
+</main>
+<script>/*BUNDLE*/</script>
+</body>
+</html>
