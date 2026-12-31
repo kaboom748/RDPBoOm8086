@@ -1,0 +1,98 @@
+RDPBoOm8086 Full and COM 1.90F LAB with RDPCON 1.40
+Offline check of the release copy. Run node SOURCES/verify190.js from Source.
+No physical DOS hardware, host COM port, network or owner key was used.
+
+Comparison order is D, E and F. The corresponding companion versions
+are 1.38, 1.39 and 1.40. All numbers below are in bytes.
+DOS INIT memory, rounded to 16 bytes plus 16 bytes of allocation overhead
+Full /AUTO /DHCP          32064 -> 29920 -> 28928 bytes
+Full /AUTO /LOG /DHCP     32064 -> 30688 -> 29696 bytes
+COM /COMONLY              24304 -> 21360 -> 20384 bytes
+Disk sizes
+Full SYS                  31310 -> 30408 -> 29128 bytes
+COM SYS                   24998 -> 22188 -> 21178 bytes
+RDPCON.EXE                32112 -> 27968 -> 26272 bytes
+
+The ordinary stack allocation remains 768 bytes. The 80x60 arena fixture
+observed a peak of 54 bytes on the reused stack under simulated /AUTO.
+Actual BIOS or third-party interrupt stack use may be higher.
+The CRC validation covers all 65536 initial states in Full and COM.
+The F-specific helper checks include 9146 simulated calls covering
+diagnostics, shared lock reports, owner checks and network masks.
+The BDA matrix compares 9240 layouts per build, including mode,
+page, stride and aperture refusal cases.
+Synthetic upgrade sizes include 304 bytes of envelope overhead.
+EXE 1.40          26576 bytes, 52 blocks
+SYS Full 1.90F    29432 bytes, 58 blocks
+
+Full LAN stress test with the /AUTO stack. This is a simulation.
+seed 12345678 mode 3 page 0 MSS 186 ticks 1299 frames 274 pongs 19 lost ACKs 10 keys sent 15 BIOS stores 15 mouse actions 45 moves 17 synthetic presses 14 polls 16 PAUSE/STOP/new session OK
+seed 5eed1234 mode 3 page 1 MSS 536 ticks 1011 frames 304 pongs 19 lost ACKs 6 keys sent 15 BIOS stores 15 mouse actions 45 moves 15 synthetic presses 15 polls 15 PAUSE/STOP/new session OK
+seed abcdef01 mode 1 page 0 MSS 256 ticks 1170 frames 336 pongs 19 lost ACKs 8 keys sent 15 BIOS stores 15 mouse actions 45 moves 15 synthetic presses 15 polls 15 PAUSE/STOP/new session OK
+seed c0ffee17 mode 7 page 0 MSS 1460 ticks 1067 frames 286 pongs 19 lost ACKs 7 keys sent 15 BIOS stores 15 mouse actions 45 moves 15 synthetic presses 15 polls 15 PAUSE/STOP/new session OK
+
+PASS build-rdpcon135 --check
+PASS build-rdpcon136 --check
+PASS build-rdpcon138 --check
+PASS build-view181 --check
+PASS build-rdpcon139 --check
+PASS build-rdpcon140 --check
+PASS test-rdpcon139
+PASS test-rdpcon140
+PASS test-encoding190e
+PASS test-crc190e
+PASS test-display190f
+PASS test-arena190e
+PASS test-stack190e
+PASS test-pass190f
+PASS test-rdpcon138
+PASS test-deferred190d
+PASS build-console190 --check
+PASS test-profiles190b
+PASS test-switch190b
+PASS test-quarantine190d
+PASS test-apply190b
+PASS test-console190b-transport
+PASS test-auto190
+PASS test-boot181
+PASS test-uart181
+PASS test-priority190b
+PASS test-slink181
+PASS test-maintenance181
+PASS test-lan-recovery190b
+PASS test-order190
+PASS test-compact190
+PASS test-apply190
+PASS test-apply-exe190
+PASS test-apply-bridge190
+PASS test-lan181
+PASS test-rdpcon135
+PASS test-console181-serial-ui
+PASS test-console181
+PASS test-console181-slow-lab
+PASS test-console181-blocked-write-lab
+PASS test-console190
+PASS test-console190-kvm
+PASS test-console190-maintenance
+PASS test-console190-maintenance-close
+PASS test-console190-maintenance-ui
+PASS test-console181-linked
+PASS test-fifo-irq190a
+PASS test-skvm181
+PASS test-update190
+PASS test-fifo-session190a
+PASS test-console190a-recover
+PASS test-order-stress190
+PASS test-serial-local190a
+PASS test-console190-apply
+PASS test-bridge190
+PASS test-bridge190 --com-only
+PASS test-recovery190a
+PASS test-serial-local190a --com-only
+PASS test-order190 --com-only
+PASS test-arena190e --com-only
+PASS test-fifo-session190a --com-only
+PASS test-arena190e --boot-stack
+PASS test-skvm181 --com-only
+PASS test-lan181 --boot-stack
+64/64 offline checks passed.
